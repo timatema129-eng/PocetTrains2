@@ -69,6 +69,7 @@ namespace TrainManager.UI
                 ListRow row = AddRow($"  {box.displayName} ({RarityName(box.rarity)}){(owned > 0 ? $" · в наличии {owned}" : "")}",
                     owned > 0 ? "Открыть бесплатно" : $"Открыть {box.priceDollars} $",
                     () => Open(captured));
+                row.SetIcon(box.icon);
                 row.button.interactable = root.Parts.CanOpenBox(box, out _);
             }
             if (!string.IsNullOrEmpty(lastDrop)) AddRow($"  <color=#ffd24a>{lastDrop}</color>");

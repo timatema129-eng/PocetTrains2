@@ -12,7 +12,10 @@ namespace TrainManager.UI
     /// Вид поездки сбоку (Этап 12): поезд в 2D, дым из трубы, прицепленные вагоны,
     /// бесконечно бегущая локация (небо, холмы, земля, деревья/кактусы/камни/пальмы, снег),
     /// которая зависит от города, куда едет поезд (зима в России, лес, пустыня…).
-    /// Всё рисуется простыми фигурами-заглушками — потом заменим артом. На логику не влияет.
+    /// Если у локации есть арт (TripBiome.background / decorSprites), рисуются картинки: панорама бежит по кругу
+    /// (копии чередуются с зеркальными, поэтому стыков не видно), объекты вдоль дороги — спрайты.
+    /// Поезд и вагоны — из арта модели (TrainData.sprite и спрайты вагонов). Чего нет — простые фигуры.
+    /// На логику не влияет.
     /// </summary>
     public class TripView : MonoBehaviour
     {
@@ -31,13 +34,20 @@ namespace TrainManager.UI
         private readonly List<RectTransform> decor = new List<RectTransform>();
         private readonly List<Image> decorImages = new List<Image>();
         private readonly List<RectTransform> hillBumps = new List<RectTransform>();
+        private readonly List<Image> panorama = new List<Image>();
+        private Sprite panoramaSprite;
+        private float panoramaHeight = -1f;
+        private bool artDecor;
         private readonly List<Image> smoke = new List<Image>();
         private readonly List<Vector2> smokeVel = new List<Vector2>();
         private readonly List<float> smokeAge = new List<float>();
         private readonly List<RectTransform> snow = new List<RectTransform>();
         private readonly List<Image> trainParts = new List<Image>();
         private RectTransform trainRoot;
+        private RectTransform panoramaRoot;
         private RectTransform chimney;
+        private RectTransform chimneyMarker;
+        private bool smokes = true;
 
         private TripBiome biome;
         private Color curSky, curHills, curGround, curDecor;
@@ -47,6 +57,11 @@ namespace TrainManager.UI
 
         private const float GroundHeight = 110f;
         private const float RailY = 110f;
+        // Низ панорамы фона над нижним краем (нижняя полоса травы уходит под землю)
+        private const float PanoramaBottom = 70f;
+        private const float LocoHeight = 78f;
+        private const float WagonHeight = 64f;
+        private const float WagonGap = 4f;
 
         private void Awake()
         {
@@ -104,6 +119,7 @@ namespace TrainManager.UI
 
             Scroll(decor, scroll * dt, width);
             Scroll(hillBumps, scroll * 0.3f * dt, width);
+            UpdatePanorama(scroll * 0.3f * dt);
             UpdateSnow(dt, width);
             UpdateTrain(train, dt, moving);
             UpdateSmoke(dt, moving, scroll);
@@ -124,6 +140,10 @@ namespace TrainManager.UI
             if (stage == null) return;
             sky = MakeImage("Sky", stage, Color.cyan);
             Stretch(sky.rectTransform, 0f, 1f);
+            var panoramaGo = new GameObject("Panorama", typeof(RectTransform));
+            panoramaGo.transform.SetParent(stage, false);
+            panoramaRoot = (RectTransform)panoramaGo.transform;
+            Stretch(panoramaRoot, 0f, 1f);
             hills = MakeImage("HillsBand", stage, Color.green);
             Band(hills.rectTransform, GroundHeight, 40f);
             for (int i = 0; i < 6; i++)
@@ -169,8 +189,27 @@ namespace TrainManager.UI
 
         private void RebuildDecorShapes()
         {
-            foreach (RectTransform r in decor)
+            ApplyBackgroundArt();
+
+            artDecor = false;
+            if (biome.decorSprites != null)
+                foreach (Sprite sp in biome.decorSprites)
+                    if (sp != null) { artDecor = true; break; }
+
+            for (int i = 0; i < decor.Count; i++)
             {
+                RectTransform r = decor[i];
+                Image img = decorImages[i];
+                if (artDecor)
+                {
+                    Sprite sp = RandomDecorSprite();
+                    img.sprite = sp;
+                    img.color = Color.white;
+                    float h = Random.Range(50f, 105f);
+                    r.sizeDelta = new Vector2(h * sp.rect.width / sp.rect.height, h);
+                    continue;
+                }
+                img.sprite = null;
                 switch (biome.decor)
                 {
                     case BiomeDecor.Cactus: r.sizeDelta = new Vector2(Random.Range(14f, 22f), Random.Range(40f, 80f)); break;
@@ -180,6 +219,93 @@ namespace TrainManager.UI
                 }
             }
             foreach (RectTransform s in snow) s.gameObject.SetActive(biome.snow);
+        }
+
+        private Sprite RandomDecorSprite()
+        {
+            Sprite sp = null;
+            for (int guard = 0; sp == null && guard < 20; guard++)
+                sp = biome.decorSprites[Random.Range(0, biome.decorSprites.Count)];
+            if (sp != null) return sp;
+            foreach (Sprite s in biome.decorSprites) if (s != null) return s;
+            return null;
+        }
+
+        // ================= Панорама фона =================
+
+        /// <summary>Включить панораму локации (или вернуть фон из фигур, если арта нет).</summary>
+        private void ApplyBackgroundArt()
+        {
+            Sprite bg = biome != null ? biome.background : null;
+            bool art = bg != null;
+            panoramaRoot.gameObject.SetActive(art);
+            hills.gameObject.SetActive(!art);
+            foreach (RectTransform b in hillBumps) b.gameObject.SetActive(!art);
+            if (art && bg != panoramaSprite)
+            {
+                panoramaSprite = bg;
+                panoramaHeight = -1f; // перестроить под новую картинку
+            }
+        }
+
+        /// <summary>Копии панорамы во всю ширину сцены; каждая вторая зеркальная — края всегда совпадают.</summary>
+        private void LayoutPanorama()
+        {
+            float height = Mathf.Max(50f, stage.rect.height - PanoramaBottom);
+            panoramaHeight = height;
+            float tileWidth = height * panoramaSprite.rect.width / panoramaSprite.rect.height;
+            int count = Mathf.Max(2, Mathf.CeilToInt(stage.rect.width / tileWidth) + 1);
+            if (count % 2 == 1) count++; // чётное число — чтобы при переносе чередование не сбивалось
+
+            while (panorama.Count < count)
+            {
+                Image tile = MakeImage("PanoramaTile", panoramaRoot, Color.white);
+                RectTransform tr = tile.rectTransform;
+                tr.anchorMin = tr.anchorMax = new Vector2(0f, 0f);
+                tr.pivot = new Vector2(0.5f, 0f);
+                panorama.Add(tile);
+            }
+            for (int i = 0; i < panorama.Count; i++)
+            {
+                Image tile = panorama[i];
+                tile.gameObject.SetActive(i < count);
+                tile.sprite = panoramaSprite;
+                RectTransform tr = tile.rectTransform;
+                tr.sizeDelta = new Vector2(tileWidth, height);
+                tr.localScale = new Vector3(i % 2 == 0 ? 1f : -1f, 1f, 1f);
+                tr.anchoredPosition = new Vector2(i * tileWidth + tileWidth * 0.5f, PanoramaBottom);
+            }
+        }
+
+        private void UpdatePanorama(float dx)
+        {
+            if (panoramaSprite == null || !panoramaRoot.gameObject.activeSelf) return;
+            if (!Mathf.Approximately(panoramaHeight, Mathf.Max(50f, stage.rect.height - PanoramaBottom)))
+                LayoutPanorama();
+
+            int count = 0;
+            float maxRight = float.MinValue;
+            foreach (Image tile in panorama)
+            {
+                if (!tile.gameObject.activeSelf) continue;
+                count++;
+                RectTransform tr = tile.rectTransform;
+                tr.anchoredPosition += Vector2.left * dx;
+                maxRight = Mathf.Max(maxRight, tr.anchoredPosition.x + tr.sizeDelta.x * 0.5f);
+            }
+            if (count == 0) return;
+            foreach (Image tile in panorama)
+            {
+                if (!tile.gameObject.activeSelf) continue;
+                RectTransform tr = tile.rectTransform;
+                float w = tr.sizeDelta.x;
+                if (tr.anchoredPosition.x + w * 0.5f < 0f)
+                {
+                    // Ушла за левый край — ставим справа за последней
+                    tr.anchoredPosition = new Vector2(maxRight + w * 0.5f, tr.anchoredPosition.y);
+                    maxRight += w;
+                }
+            }
         }
 
         private void SnapColors()
@@ -207,7 +333,8 @@ namespace TrainManager.UI
             hills.color = curHills;
             foreach (RectTransform b in hillBumps) b.GetComponent<Image>().color = curHills;
             ground.color = curGround;
-            foreach (Image d in decorImages) d.color = curDecor;
+            if (!artDecor)
+                foreach (Image d in decorImages) d.color = curDecor;
         }
 
         private static void Scroll(List<RectTransform> items, float dx, float width)
@@ -253,12 +380,21 @@ namespace TrainManager.UI
         {
             foreach (Image p in trainParts) Destroy(p.gameObject);
             trainParts.Clear();
+            if (chimneyMarker != null) { Destroy(chimneyMarker.gameObject); chimneyMarker = null; }
+
+            TrainData model = root.Trains.GetModel(train);
+            if (model != null && model.sprite != null)
+            {
+                BuildTrainFromArt(train, model);
+                return;
+            }
 
             // Паровоз справа, вагоны тянутся влево
             Part("Engine", new Color(0.75f, 0.15f, 0.15f), new Vector2(0f, 8f), new Vector2(120f, 56f));
             Part("Cabin", new Color(0.55f, 0.1f, 0.1f), new Vector2(-10f, 64f), new Vector2(46f, 34f));
             Image chim = Part("Chimney", new Color(0.2f, 0.2f, 0.22f), new Vector2(84f, 64f), new Vector2(16f, 30f));
             chimney = chim.rectTransform;
+            smokes = true;
             AddWheels(0f, 120f);
 
             float x = -10f;
@@ -271,6 +407,62 @@ namespace TrainManager.UI
                 Part("Coupler", new Color(0.2f, 0.2f, 0.2f), new Vector2(x + 88f, 22f), new Vector2(8f, 4f));
                 AddWheels(x, 88f);
             }
+        }
+
+        /// <summary>
+        /// Поезд из арта модели. Картинки нарисованы носом влево, а здесь поезд едет вправо — поэтому они отражены.
+        /// Чего нет в арте (например, грузового вагона) — рисуется прямоугольником цвета вагона.
+        /// </summary>
+        private void BuildTrainFromArt(TrainInstance train, TrainData model)
+        {
+            float locoWidth = SpriteWidth(model.sprite, LocoHeight);
+            SpritePart("Loco", model.sprite, 0f, locoWidth, LocoHeight);
+
+            // Дым — у дизеля из крыши ближе к хвосту; электропоезд не дымит
+            smokes = !model.isElectric;
+            var marker = new GameObject("Exhaust", typeof(RectTransform));
+            marker.transform.SetParent(trainRoot, false);
+            chimneyMarker = (RectTransform)marker.transform;
+            chimneyMarker.anchorMin = chimneyMarker.anchorMax = chimneyMarker.pivot = Vector2.zero;
+            chimneyMarker.anchoredPosition = new Vector2(locoWidth * 0.3f, LocoHeight - 30f);
+            chimney = chimneyMarker;
+
+            float x = 0f;
+            foreach (WagonInstance w in root.Wagons.GetTrainWagons(train))
+            {
+                WagonData type = root.Wagons.GetWagonType(w);
+                Sprite sp = type != null ? model.GetWagonSprite(type.kind) : null;
+                if (sp != null)
+                {
+                    float width = SpriteWidth(sp, WagonHeight);
+                    x -= width + WagonGap;
+                    SpritePart("Wagon", sp, x, width, WagonHeight);
+                }
+                else
+                {
+                    Color c = type != null ? type.color : new Color(0.55f, 0.4f, 0.3f);
+                    x -= 96f;
+                    Part("Wagon", c, new Vector2(x, 10f), new Vector2(88f, 46f));
+                    AddWheels(x, 88f);
+                }
+            }
+        }
+
+        private static float SpriteWidth(Sprite sprite, float height) => height * sprite.rect.width / sprite.rect.height;
+
+        /// <summary>Картинка поезда/вагона, отражённая по горизонтали, занимает [x, x + width].</summary>
+        private void SpritePart(string name, Sprite sprite, float x, float width, float height)
+        {
+            Image img = MakeImage(name, trainRoot, Color.white);
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            RectTransform r = img.rectTransform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(1f, 0f);
+            r.localScale = new Vector3(-1f, 1f, 1f);
+            r.anchoredPosition = new Vector2(x, -4f);
+            r.sizeDelta = new Vector2(width, height);
+            trainParts.Add(img);
         }
 
         private void AddWheels(float x, float width)
@@ -295,7 +487,7 @@ namespace TrainManager.UI
         private void UpdateSmoke(float dt, bool moving, float scroll)
         {
             smokeTimer -= dt;
-            if (moving && chimney != null && smokeTimer <= 0f)
+            if (moving && smokes && chimney != null && smokeTimer <= 0f)
             {
                 smokeTimer = 0.12f;
                 SpawnPuff(scroll);

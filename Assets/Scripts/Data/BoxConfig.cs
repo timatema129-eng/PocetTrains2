@@ -14,5 +14,7 @@ namespace TrainManager.Data
         public TrainRarity rarity;
         [UnityEngine.Tooltip("Цена в долларах (черновик)")]
         public int priceDollars;
+        [UnityEngine.Tooltip("Картинка бокса в окнах «Боксы» и «Магазин»")]
+        public UnityEngine.Sprite icon;
     }
 }
