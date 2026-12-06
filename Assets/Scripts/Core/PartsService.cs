@@ -132,7 +132,7 @@ namespace TrainManager.Core
                 return false;
             }
             int have = GetParts(model.trainId);
-            if (have < model.partsRequiredForAssembly)
+            if (have < model.partsRequiredForAssembly && !DevMode.Enabled) // DevMode: ВРЕМЕННО, сборка без деталей
             {
                 reason = $"деталей {have}/{model.partsRequiredForAssembly}";
                 return false;
@@ -156,7 +156,8 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Parts] Собрать нельзя: {reason}");
                 return null;
             }
-            FindStack(model.trainId).count -= model.partsRequiredForAssembly;
+            if (!DevMode.Enabled) // ВРЕМЕННО: в режиме разработчика детали не тратятся
+                FindStack(model.trainId).count -= model.partsRequiredForAssembly;
             TrainInstance train = trains.CreateTrain(model, db.startCity);
             Debug.Log($"[Parts] Собран поезд «{model.displayName}» в городе {db.startCity.displayName}");
             events.RaisePartsChanged();

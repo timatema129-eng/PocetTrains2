@@ -30,7 +30,8 @@ namespace TrainManager.Core
 
         public long Get(Currency currency) => currency == Currency.Coins ? state.wallet.coins : state.wallet.dollars;
 
-        public bool CanAfford(Currency currency, long amount) => amount >= 0 && Get(currency) >= amount;
+        public bool CanAfford(Currency currency, long amount) =>
+            amount >= 0 && (DevMode.Enabled || Get(currency) >= amount); // DevMode: ВРЕМЕННО, хватает на всё
 
         /// <summary>Начислить. amount должен быть ≥ 0.</summary>
         public void Add(Currency currency, long amount, string reason)
@@ -60,6 +61,11 @@ namespace TrainManager.Core
                 return false;
             }
             if (amount == 0) return true;
+            if (DevMode.Enabled) // ВРЕМЕННО: в режиме разработчика покупки бесплатные
+            {
+                Debug.Log($"[Wallet] DEV: бесплатно {amount} {Name(currency)} ({reason})");
+                return true;
+            }
 
             Set(currency, Get(currency) - amount);
             Log(currency, -amount, reason);

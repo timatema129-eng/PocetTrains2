@@ -314,7 +314,7 @@ namespace TrainManager.UI
                 float amount = 0f;
                 long price = 0;
                 if (train != null) root.Fuel.GetRefuelQuote(train, out amount, out price);
-                refuelButton.interactable = train != null && amount > 0.01f && root.Wallet.Coins > 0;
+                refuelButton.interactable = train != null && amount > 0.01f && root.Wallet.CanAfford(Currency.Coins, 1);
                 if (refuelLabel != null)
                     refuelLabel.text = train != null
                         ? $"Топливо {train.fuel:0.#}/{root.Fuel.GetCapacity(train):0.#} · заправить за {price}"
