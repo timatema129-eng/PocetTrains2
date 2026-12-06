@@ -188,7 +188,7 @@ namespace TrainManager.Core
                 reason = "поезд исправен";
                 return false;
             }
-            if (withScrap ? state.wallet.scrap < GetRepairScrap(train)
+            if (withScrap ? !DevMode.Enabled && state.wallet.scrap < GetRepairScrap(train) // DevMode: ВРЕМЕННО
                           : !wallet.CanAfford(Currency.Coins, GetRepairCoins(train)))
             {
                 reason = withScrap ? $"нужно {GetRepairScrap(train)} лома" : $"нужно {GetRepairCoins(train)} монет";
@@ -207,7 +207,8 @@ namespace TrainManager.Core
             }
             if (withScrap)
             {
-                state.wallet.scrap -= GetRepairScrap(train);
+                if (!DevMode.Enabled) // ВРЕМЕННО: в режиме разработчика лом не тратится
+                    state.wallet.scrap -= GetRepairScrap(train);
                 events.RaisePartsChanged(); // лом изменился
             }
             else if (!wallet.TrySpend(Currency.Coins, GetRepairCoins(train), $"ремонт {train.instanceId}"))

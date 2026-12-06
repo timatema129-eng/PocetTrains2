@@ -75,10 +75,11 @@ namespace TrainManager.Core
         }
 
         public bool HasFuelFor(TrainInstance train, float tripFuel) =>
-            train != null && tripFuel >= 0f && train.fuel + 0.0001f >= tripFuel;
+            train != null && tripFuel >= 0f && (DevMode.Enabled || train.fuel + 0.0001f >= tripFuel); // DevMode: ВРЕМЕННО
 
         public void Consume(TrainInstance train, float amount)
         {
+            if (DevMode.Enabled) return; // ВРЕМЕННО: в режиме разработчика топливо не тратится
             train.fuel = Mathf.Max(0f, train.fuel - amount);
         }
 
@@ -98,7 +99,7 @@ namespace TrainManager.Core
         {
             if (train == null || train.IsMoving || train.state == TrainState.Stranded) return;
 
-            bool empty = train.fuel + 0.0001f < GetPushFuel(train);
+            bool empty = !DevMode.Enabled && train.fuel + 0.0001f < GetPushFuel(train); // DevMode: ВРЕМЕННО
             if (empty && train.state != TrainState.OutOfFuel)
             {
                 train.state = TrainState.OutOfFuel;
