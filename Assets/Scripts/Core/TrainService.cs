@@ -542,6 +542,22 @@ namespace TrainManager.Core
             legProgress = end > start ? Mathf.Clamp01((float)(clock.NowUnixMs - start) / (end - start)) : 1f;
         }
 
+        /// <summary>
+        /// Сколько секунд поезд уже едет по текущему участку и сколько осталось до его конца (реальное время).
+        /// Нужно виду сбоку, чтобы поезд плавно тормозил у станции и трогался от неё. На логику не влияет.
+        /// </summary>
+        public bool GetLegTiming(TrainInstance train, out float secondsFromStart, out float secondsToEnd)
+        {
+            secondsFromStart = secondsToEnd = 0f;
+            if (train == null || !train.IsMoving) return false;
+            TripState trip = train.trip;
+            int leg = Mathf.Clamp(trip.reachedStopIndex, 0, trip.LastIndex - 1);
+            long now = clock.NowUnixMs;
+            secondsFromStart = Mathf.Max(0f, (now - trip.stopTimesUnixMs[leg]) / 1000f);
+            secondsToEnd = Mathf.Max(0f, (trip.stopTimesUnixMs[leg + 1] - now) / 1000f);
+            return true;
+        }
+
         /// <summary>Доля всей поездки (0..1).</summary>
         public float GetTripProgress(TrainInstance train)
         {

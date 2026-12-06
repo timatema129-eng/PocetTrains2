@@ -10,12 +10,15 @@ namespace TrainManager.Data
         Trees,
         Cactus,
         Rocks,
-        Palms
+        Palms,
+        Dunes,    // песчаные барханы (Сахара)
+        Acacia,   // плоские зонтичные деревья (саванна)
+        Seaweed   // водоросли (подводный тоннель)
     }
 
     /// <summary>
     /// Локация для вида поездки сбоку: цвета неба и земли, что вдоль дороги, идёт ли снег.
-    /// Выбирается по городу, к которому едет поезд: сначала cityIds, потом regionIds.
+    /// Выбирается по участку пути: сначала lineIds (сама линия), потом cityIds (город, куда едет поезд), потом regionIds.
     /// Только картинка, на логику не влияет.
     /// </summary>
     [Serializable]
@@ -29,10 +32,14 @@ namespace TrainManager.Data
         public Color decorColor = new Color(0.15f, 0.4f, 0.15f);
         public BiomeDecor decor = BiomeDecor.Trees;
         public bool snow;
+        [Tooltip("Подводный тоннель: вместо снега пузыри поднимаются вверх, сверху толща воды")]
+        public bool underwater;
         [Tooltip("Картинка-панорама фона (бежит по кругу, копии чередуются с зеркальными). Пусто — фон из цветных фигур")]
         public Sprite background;
         [Tooltip("Картинки объектов вдоль дороги (деревья, кусты, камни…). Пусто — простые фигуры цвета decorColor")]
         public List<Sprite> decorSprites = new List<Sprite>();
+        [Tooltip("Линии, где эта локация (важнее всего): «город_A-город_B», направление не важно. Например london-paris")]
+        public List<string> lineIds = new List<string>();
         [Tooltip("Города, где эта локация (важнее регионов)")]
         public List<string> cityIds = new List<string>();
         [Tooltip("Регионы, где эта локация по умолчанию")]
