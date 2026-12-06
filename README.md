@@ -29,7 +29,7 @@ Assets/
 │   │             AdPrompt (окно «посмотри рекламу?»), FlyingPrize (летящий приз), TripView (вид поездки сбоку),
 │   │             MetroWindow (схема метро), TrainStatusText, RouteButton
 │   └── Editor/   MapDataImporter (карта из текста), ParisPrototypeBuilder (сцена)
-│   └── Dev/      ВРЕМЕННО: DevMode + кнопка «DEV» слева вверху — всё бесплатно для теста.
+│   └── Dev/      ВРЕМЕННО: DevMode + кнопка «DEV» слева вверху — бесконечные монеты и доллары для теста.
 │                 Убрать перед релизом: удалить папку и строки с «DevMode» (поиск по проекту)
 ├── Data/
 │   ├── MapSource/*.txt   ← карта мира: по файлу на континент + _World.txt. Правится руками

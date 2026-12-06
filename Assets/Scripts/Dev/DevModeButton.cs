@@ -75,14 +75,6 @@ namespace TrainManager.UI
         {
             DevMode.SetEnabled(!DevMode.Enabled);
 
-            // Поезда, которые стояли «без топлива», сразу оживают (и наоборот при выключении)
-            GameRoot root = FindAnyObjectByType<GameRoot>();
-            if (root != null && root.IsReady)
-            {
-                foreach (TrainInstance train in root.State.trains)
-                    root.Fuel.UpdateOutOfFuel(train);
-                root.Save();
-            }
             Refresh();
         }
 
