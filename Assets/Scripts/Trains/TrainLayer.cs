@@ -10,8 +10,8 @@ namespace TrainManager.Trains
 {
     /// <summary>
     /// Поезда на карте.
-    /// • Обычный масштаб: модельки не рисуются. У поезда в пути его оставшийся маршрут становится широкой
-    ///   линией цвета дороги, по ней бегут стрелочки к цели, а где сейчас поезд — показывает наконечник-стрелка.
+    /// • Обычный масштаб: самих поездов на линиях нет. У поезда в пути его оставшийся маршрут становится широкой
+    ///   линией цвета дороги, по ней бегут стрелочки к цели.
     /// • Сильное приближение (масштаб ≥ modelMinZoom): видны модельки поездов. Они не налезают друг на друга:
     ///   стоящие в городе — стопкой над станцией, едущие рядом — раздвигаются поперёк дороги.
     /// Выбранный поезд подсвечивается жёлтым.
@@ -95,7 +95,9 @@ namespace TrainManager.Trains
                     if (isSelected) selectedView = view;
                 }
             }
-            if (selectedView != null) selectedView.transform.SetAsLastSibling();
+            // Выбранный — поверх других поездов, но не поверх станций и названий
+            if (selectedView != null && selectedView.transform.parent != transform)
+                selectedView.transform.SetAsLastSibling();
 
             Hide(outlinePool, outlineUsed);
             Hide(fillPool, fillUsed);
@@ -156,8 +158,7 @@ namespace TrainManager.Trains
             {
                 BuildPath(train, position, toId);
                 DrawRoute(train, isSelected, stranded, zoom);
-                if (!showModels)
-                    DrawHead(position, dir, isSelected ? selectedColor : stranded ? strandedColor : normalColor, zoom);
+                // При отдалении сам поезд на линии не рисуется (ни моделька, ни метка) — только маршрут со стрелочками
             }
 
             // ---- Моделька: только при сильном приближении ----

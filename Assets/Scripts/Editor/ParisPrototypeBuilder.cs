@@ -35,8 +35,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 7;
-        public const string LayoutVersion = "UI 7 (06.12)";
+        public const int LayoutBuild = 8;
+        public const string LayoutVersion = "UI 8 (06.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -229,8 +229,11 @@ namespace TrainManager.EditorTools
             scroll.decelerationRate = 0.1f;
             scroll.scrollSensitivity = 0f; // колесо мыши — масштаб, а не прокрутка
 
+            // Контуры всех дорог — одним слоем под самими дорогами
+            var outlinesGo = new GameObject("LineOutlines", typeof(RectTransform));
+            outlinesGo.transform.SetParent(mapGo.transform, false);
             foreach (RailwayLineData line in database.lines)
-                CreateLine(line, mapGo.transform);
+                CreateLine(line, mapGo.transform, outlinesGo.transform);
 
             // Слой маршрутов поездов в пути: над дорогами, под станциями (рисует TrainLayer)
             var routeLayerGo = new GameObject("RouteLayer", typeof(RectTransform));
@@ -247,8 +250,8 @@ namespace TrainManager.EditorTools
             TrainSelection selection = selectionGo.AddComponent<TrainSelection>();
             selection.root = root;
 
-            // Поезда на карте: шаблон картинки, TrainLayer копирует его для каждого поезда
-            // (последними — чтобы рисовались поверх станций)
+            // Поезда на карте: шаблон картинки, TrainLayer копирует его для каждого поезда.
+            // Стоит сразу над слоем маршрутов и ПОД станциями: названия городов всегда видны поверх поездов
             Sprite locoSprite = LoadSprite(TrainsArt + "standard_loco.png", 512);
             Image trainImage = CreateImage("TrainTemplate", mapGo.transform, locoSprite != null ? Color.white : new Color(0.85f, 0.2f, 0.2f));
             trainImage.sprite = locoSprite;
@@ -256,6 +259,7 @@ namespace TrainManager.EditorTools
             trainImage.rectTransform.sizeDelta = locoSprite != null ? new Vector2(66f, 26f) : new Vector2(30f, 16f);
             trainImage.rectTransform.anchoredPosition = database.startCity.mapPosition;
             trainImage.raycastTarget = false;
+            trainImage.transform.SetSiblingIndex(routeLayerGo.transform.GetSiblingIndex() + 1);
             TrainView trainView = trainImage.gameObject.AddComponent<TrainView>();
             trainView.root = root;
             trainView.map = map;
@@ -667,7 +671,10 @@ namespace TrainManager.EditorTools
             view.labelSide = labelPlace.side;
         }
 
-        private static void CreateLine(RailwayLineData data, Transform map)
+        /// <summary>Толщина тёмного контура дороги с каждой стороны.</summary>
+        private const float LineOutline = 2.5f;
+
+        private static void CreateLine(RailwayLineData data, Transform map, Transform outlines)
         {
             if (data == null || !data.IsValid) return;
 
@@ -694,30 +701,21 @@ namespace TrainManager.EditorTools
             hitButton.targetGraphic = hit;
             hitButton.transition = Selectable.Transition.None;
 
-            switch (data.pattern)
-            {
-                case LinePattern.Dashed:
-                {
-                    const float dash = 10f, gap = 6f;
-                    for (float x = -length / 2f; x < length / 2f; x += dash + gap)
-                    {
-                        float len = Mathf.Min(dash, length / 2f - x);
-                        AddStripe(go.transform, data.color, new Vector2(x + len / 2f, 0f), new Vector2(len, width));
-                    }
-                    break;
-                }
-                case LinePattern.TwoTone:
-                    AddStripe(go.transform, data.color, new Vector2(0f, width / 4f), new Vector2(length, width / 2f));
-                    AddStripe(go.transform, data.secondaryColor, new Vector2(0f, -width / 4f), new Vector2(length, width / 2f));
-                    break;
-                default:
-                    AddStripe(go.transform, data.color, Vector2.zero, new Vector2(length, width));
-                    break;
-            }
+            // Дорога — всегда цельная линия одного цвета (без пунктира и двухцветных полос).
+            // Под ней тёмный контур: он лежит в общем слое контуров ПОД всеми линиями, поэтому на пересечениях
+            // и в городах контур не режет соседние дороги — каждая читается как цельная.
+            AddStripe(go.transform, data.color, Vector2.zero, new Vector2(length, width));
+
+            Image outline = CreateImage("Outline_" + data.lineId, outlines, LineView.OutlineColor);
+            outline.raycastTarget = false;
+            outline.rectTransform.sizeDelta = new Vector2(length, width + LineOutline * 2f);
+            outline.rectTransform.anchoredPosition = rect.anchoredPosition;
+            outline.rectTransform.localRotation = rect.localRotation;
 
             LineView view = go.AddComponent<LineView>();
             view.line = data;
             view.hitArea = hit;
+            view.outline = outline;
         }
 
         private static void AddStripe(Transform parent, Color color, Vector2 position, Vector2 size)
