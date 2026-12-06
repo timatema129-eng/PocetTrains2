@@ -35,8 +35,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 5;
-        public const string LayoutVersion = "UI 5 (27.11)";
+        public const int LayoutBuild = 6;
+        public const string LayoutVersion = "UI 6 (06.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -122,6 +122,11 @@ namespace TrainManager.EditorTools
             AssignSprite(standard, "standard_loco");
             AssignSprite(rare, "express_loco");
             AssignSprite(epic, "maglev_loco");
+            AssignWagonSprites(standard, "standard");
+            AssignWagonSprites(rare, "express");
+            AssignWagonSprites(epic, "maglev");
+            AssignBoxIcons(database);
+            AssignTripArt(database);
 
             CityData paris = database.GetCity("paris");
             if (paris == null)
@@ -950,6 +955,63 @@ namespace TrainManager.EditorTools
             EditorUtility.SetDirty(train);
         }
 
+        /// <summary>Вагоны модели для вида сбоку: двигатель, топливо, грузовой. Только пустые поля.</summary>
+        private static void AssignWagonSprites(TrainData train, string prefix)
+        {
+            if (train == null) return;
+            bool changed = false;
+            if (train.engineWagonSprite == null) { train.engineWagonSprite = LoadSprite(TrainsArt + prefix + "_engine.png", 512); changed = true; }
+            if (train.fuelWagonSprite == null) { train.fuelWagonSprite = LoadSprite(TrainsArt + prefix + "_fuel.png", 512); changed = true; }
+            if (train.cargoWagonSprite == null) { train.cargoWagonSprite = LoadSprite(TrainsArt + prefix + "_cargo.png", 512); changed = true; }
+            if (changed) EditorUtility.SetDirty(train);
+        }
+
+        private const string BoxesArt = "Assets/Art/Boxes/";
+        private const string TripArt = "Assets/Art/Trip/";
+
+        /// <summary>Картинки боксов по boxId (Assets/Art/Boxes/box_common.png …), если не заданы.</summary>
+        private static void AssignBoxIcons(GameDatabase database)
+        {
+            if (database.boxes == null) return;
+            foreach (BoxConfig box in database.boxes)
+                if (box != null && box.icon == null && !string.IsNullOrEmpty(box.boxId))
+                    box.icon = LoadSprite(BoxesArt + box.boxId + ".png", 512);
+        }
+
+        /// <summary>
+        /// Арт вида сбоку: лесная панорама и объекты вдоль дороги (ёлка, куст, камень, пень) — для «Леса»;
+        /// камень и пень — для «Степи и гор». Остальные локации пока рисуются фигурами. Только пустые поля.
+        /// </summary>
+        private static void AssignTripArt(GameDatabase database)
+        {
+            if (database.tripBiomes == null) return;
+            Sprite tree = LoadSprite(TripArt + "Decor/tree.png", 256);
+            Sprite bush = LoadSprite(TripArt + "Decor/bush.png", 256);
+            Sprite rock = LoadSprite(TripArt + "Decor/rock.png", 256);
+            Sprite stump = LoadSprite(TripArt + "Decor/stump.png", 256);
+            foreach (TripBiome biome in database.tripBiomes)
+            {
+                if (biome == null) continue;
+                if (biome.decorSprites == null) biome.decorSprites = new System.Collections.Generic.List<Sprite>();
+                if (biome.biomeId == "forest")
+                {
+                    if (biome.background == null)
+                    {
+                        biome.background = LoadSprite(TripArt + "forest_panorama.png", 4096);
+                        if (biome.background != null) biome.groundColor = new Color(0.36f, 0.58f, 0.05f); // трава как на панораме
+                    }
+                    if (biome.decorSprites.Count == 0)
+                        foreach (Sprite sp in new[] { tree, tree, bush, bush, rock, stump }) // ёлок и кустов чаще
+                            if (sp != null) biome.decorSprites.Add(sp);
+                }
+                else if (biome.biomeId == "steppe" && biome.decorSprites.Count == 0)
+                {
+                    foreach (Sprite sp in new[] { rock, rock, stump })
+                        if (sp != null) biome.decorSprites.Add(sp);
+                }
+            }
+        }
+
         // ================= Окна =================
 
         private static ListRow CreateRowIn(RectTransform content) => CreateListRowTemplate(content);
@@ -1090,6 +1152,16 @@ namespace TrainManager.EditorTools
             rowLayout.childForceExpandHeight = false;
             rowGo.AddComponent<LayoutElement>().minHeight = 44f;
 
+            // Картинка слева (боксы). По умолчанию скрыта — ListRow.SetIcon включает
+            Image rowIcon = CreateImage("Icon", rowGo.transform, Color.white);
+            rowIcon.preserveAspect = true;
+            rowIcon.raycastTarget = false;
+            var iconElement = rowIcon.gameObject.AddComponent<LayoutElement>();
+            iconElement.preferredWidth = 84f;
+            iconElement.preferredHeight = 76f;
+            iconElement.flexibleWidth = 0f;
+            rowIcon.gameObject.SetActive(false);
+
             TMP_Text rowLabel = CreateText("Label", rowGo.transform, "", 21, TextAlignmentOptions.MidlineLeft);
             var labelElement = rowLabel.gameObject.AddComponent<LayoutElement>();
             labelElement.flexibleWidth = 1f;
@@ -1108,6 +1180,7 @@ namespace TrainManager.EditorTools
             rowButton2.gameObject.SetActive(false);
 
             ListRow row = rowGo.AddComponent<ListRow>();
+            row.icon = rowIcon;
             row.label = rowLabel;
             row.button = rowButton;
             row.buttonLabel = rowButton.GetComponentInChildren<TMP_Text>();

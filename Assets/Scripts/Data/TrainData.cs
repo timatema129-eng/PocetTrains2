@@ -60,5 +60,22 @@ namespace TrainManager.Data
 
         [Header("Visual")]
         public Sprite sprite;
+        [Tooltip("Вагон-двигатель этой модели (вид сбоку). Пусто — простая фигура")]
+        public Sprite engineWagonSprite;
+        [Tooltip("Топливный вагон этой модели (вид сбоку)")]
+        public Sprite fuelWagonSprite;
+        [Tooltip("Грузовой вагон этой модели (вид сбоку)")]
+        public Sprite cargoWagonSprite;
+
+        /// <summary>Картинка вагона этого поезда по виду вагона (null — нет).</summary>
+        public Sprite GetWagonSprite(WagonKind kind)
+        {
+            switch (kind)
+            {
+                case WagonKind.Engine: return engineWagonSprite;
+                case WagonKind.Fuel: return fuelWagonSprite;
+                default: return cargoWagonSprite;
+            }
+        }
     }
 }
