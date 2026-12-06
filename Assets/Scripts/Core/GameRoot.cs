@@ -101,7 +101,7 @@ namespace TrainManager.Core
             Fuel = new FuelService(State, database, Wallet);
             Network = new NetworkService(State, database, Wallet, Events);
             Maintenance = new MaintenanceService(State, database, Wallet, Events);
-            Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance);
+            Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
             Parts = new PartsService(State, database, Wallet, Trains, Events);
             Exchange = new ExchangeService(database, clock, Wallet);

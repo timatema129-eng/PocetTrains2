@@ -20,10 +20,12 @@ namespace TrainManager.Core
         private readonly FuelService fuel;
         private readonly NetworkService network;
         private readonly MaintenanceService maintenance;
+        private readonly WalletService wallet;
 
         public TrainService(GameState state, GameDatabase db, IGameClock clock, GameEvents events, FuelService fuel,
-            NetworkService network, MaintenanceService maintenance)
+            NetworkService network, MaintenanceService maintenance, WalletService wallet)
         {
+            this.wallet = wallet;
             this.maintenance = maintenance;
             this.network = network;
             this.state = state;
@@ -31,6 +33,14 @@ namespace TrainManager.Core
             this.clock = clock;
             this.events = events;
             this.fuel = fuel;
+
+            // Поезда из старых сохранений: выдать личный разброс характеристик
+            foreach (TrainInstance train in state.trains)
+            {
+                if (train == null || train.statsRolled) continue;
+                TrainStats.Roll(train, GetModel(train));
+                train.fuel = Mathf.Min(train.fuel, fuel.GetCapacity(train));
+            }
         }
 
         public IReadOnlyList<TrainInstance> Trains => state.trains;
@@ -41,6 +51,9 @@ namespace TrainManager.Core
         }
 
         public TrainData GetModel(TrainInstance train) => train != null ? db.GetTrain(train.modelId) : null;
+
+        /// <summary>Скорость этого поезда (модель × личный разброс).</summary>
+        public float GetSpeed(TrainInstance train) => TrainStats.Speed(train, GetModel(train));
 
         public string GetDisplayName(TrainInstance train)
         {
@@ -56,11 +69,13 @@ namespace TrainManager.Core
                 instanceId = state.NewInstanceId("train"),
                 modelId = model.trainId,
                 currentCityId = city.cityId,
-                state = TrainState.Idle,
-                fuel = model.maxFuel
+                state = TrainState.Idle
             };
+            TrainStats.Roll(train, model); // у каждого экземпляра своя скорость, бак и износ
+            train.fuel = TrainStats.BaseFuel(train, model);
             state.trains.Add(train);
-            Debug.Log($"[Train] Новый поезд {model.displayName} ({train.instanceId}) в городе {city.displayName}");
+            Debug.Log($"[Train] Новый поезд {model.displayName} ({train.instanceId}) в городе {city.displayName}: " +
+                      TrainStats.Describe(train, model));
             return train;
         }
 
@@ -179,7 +194,7 @@ namespace TrainManager.Core
             out string reason)
         {
             long now = clock.NowUnixMs;
-            List<long> times = BuildStopTimes(stops, model.baseSpeed, now);
+            List<long> times = BuildStopTimes(stops, TrainStats.Speed(train, model), now);
 
             for (int i = 1; i < stops.Count; i++)
             {
@@ -267,7 +282,7 @@ namespace TrainManager.Core
             fuel.Consume(train, tripFuel);
 
             long now = clock.NowUnixMs;
-            List<long> times = BuildStopTimes(stops, model.baseSpeed, now);
+            List<long> times = BuildStopTimes(stops, TrainStats.Speed(train, model), now);
             long t = times[times.Count - 1];
 
             var trip = new TripState { routeId = routeId ?? "", reachedStopIndex = 0 };
@@ -286,10 +301,81 @@ namespace TrainManager.Core
 
             string name = DescribeStops(trip.stopIds);
             Debug.Log($"[Train] {model.displayName} отправлен: {name}. " +
-                      $"Дистанция {GetTripDistance(stops):0}, скорость {model.baseSpeed}, в пути {(t - now) / 1000f:0.0} с, " +
+                      $"Дистанция {GetTripDistance(stops):0}, скорость {TrainStats.Speed(train, model):0.#}, в пути {(t - now) / 1000f:0.0} с, " +
                       $"топливо −{tripFuel:0.#} (толчок {fuel.GetPushFuel(train):0.#}), осталось {train.fuel:0.#}");
 
             events.RaiseTrainDeparted(train, trip);
+            return true;
+        }
+
+        // ================= Пропуск поездки =================
+
+        /// <summary>Сколько стоит мгновенно доехать: 1 $ за каждую начатую минуту оставшегося пути.</summary>
+        public long GetSkipPrice(TrainInstance train)
+        {
+            if (train == null || !train.IsMoving) return 0;
+            long left = SkipTargetMs(train) - clock.NowUnixMs;
+            if (left <= 0) return 0;
+            return System.Math.Max(1, (left + 59999) / 60000);
+        }
+
+        /// <summary>
+        /// До какого момента «перематывается» поездка. Обычно — до конечной.
+        /// Если поезд выехал с лёгкой поломкой и встанет в пути — только до места поломки
+        /// (платный пропуск не спасает от поломки, иначе ремонт можно было бы обходить за доллары).
+        /// </summary>
+        private long SkipTargetMs(TrainInstance train)
+        {
+            TripState trip = train.trip;
+            return trip.WillFail ? System.Math.Min(trip.failAtUnixMs, trip.FinalArrivalUnixMs) : trip.FinalArrivalUnixMs;
+        }
+
+        public bool CanSkipTrip(TrainInstance train, out string reason)
+        {
+            if (train == null || !train.IsMoving)
+            {
+                reason = "поезд не в пути";
+                return false;
+            }
+            long price = GetSkipPrice(train);
+            if (price <= 0)
+            {
+                reason = "поезд уже приезжает";
+                return false;
+            }
+            if (!wallet.CanAfford(Currency.Dollars, price))
+            {
+                reason = $"нужно {price} $";
+                return false;
+            }
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Мгновенно довезти поезд (за доллары). Все оставшиеся остановки «случаются» прямо сейчас по порядку,
+        /// поэтому вагоны выгружаются и доход начисляется как при обычной поездке.
+        /// </summary>
+        public bool TrySkipTrip(TrainInstance train)
+        {
+            if (!CanSkipTrip(train, out string reason))
+            {
+                Debug.LogWarning($"[Train] Пропуск поездки невозможен: {reason}");
+                return false;
+            }
+            long price = GetSkipPrice(train);
+            if (!wallet.TrySpend(Currency.Dollars, price, $"пропуск поездки {GetDisplayName(train)}"))
+                return false;
+
+            long now = clock.NowUnixMs;
+            TripState trip = train.trip;
+            long shift = SkipTargetMs(train) - now; // насколько «перематываем» время поездки
+            for (int i = trip.reachedStopIndex + 1; i <= trip.LastIndex; i++)
+                trip.stopTimesUnixMs[i] = System.Math.Max(now, trip.stopTimesUnixMs[i] - shift);
+            if (trip.WillFail) trip.failAtUnixMs = now;
+
+            Debug.Log($"[Train] {GetDisplayName(train)}: поездка пропущена за {price} $");
+            Advance(train, now);
             return true;
         }
 
@@ -345,8 +431,9 @@ namespace TrainManager.Core
         {
             TrainData model = GetModel(train);
             float distance = GetTripDistance(stops);
-            if (model == null || model.baseSpeed <= 0f || distance < 0f) return -1f;
-            return LegDurationMs(distance, model.baseSpeed) / 1000f;
+            float speed = TrainStats.Speed(train, model);
+            if (model == null || speed <= 0f || distance < 0f) return -1f;
+            return LegDurationMs(distance, speed) / 1000f;
         }
 
         /// <summary>Названия городов через тире: «Лондон — Париж — Берлин».</summary>

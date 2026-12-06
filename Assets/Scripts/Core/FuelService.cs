@@ -39,12 +39,12 @@ namespace TrainManager.Core
             return count;
         }
 
-        /// <summary>Максимальный запас топлива: модель + топливные вагоны в составе.</summary>
+        /// <summary>Максимальный запас топлива: свой бак поезда (модель × разброс) + топливные вагоны в составе.</summary>
         public float GetCapacity(TrainInstance train)
         {
             TrainData model = train != null ? db.GetTrain(train.modelId) : null;
             if (model == null) return 0f;
-            return model.maxFuel + CountWagons(train, WagonKind.Fuel) * model.fuelPerFuelWagon;
+            return TrainStats.BaseFuel(train, model) + CountWagons(train, WagonKind.Fuel) * model.fuelPerFuelWagon;
         }
 
         /// <summary>Толчок при отправлении этого поезда (с текущим составом).</summary>

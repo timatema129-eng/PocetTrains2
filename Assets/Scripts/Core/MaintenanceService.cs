@@ -55,7 +55,7 @@ namespace TrainManager.Core
         {
             TrainData model = Model(train);
             if (model == null || distanceKm <= 0f) return;
-            train.condition = Mathf.Clamp(train.condition - distanceKm * model.wearPerKm, 0f, 100f);
+            train.condition = Mathf.Clamp(train.condition - distanceKm * TrainStats.WearPerKm(train, model), 0f, 100f);
         }
 
         // ================= Техобслуживание =================
