@@ -37,6 +37,28 @@ namespace TrainManager.Data
                  "В углу экрана — FPS, худший кадр, время сохранения. Перед релизом вернуть 0!")]
         [Min(0)] public int stressTestTrains = 0;
 
+        [Header("Continents (очередь открытия материков)")]
+        [Tooltip("Материки открываются строго по этому списку сверху вниз: следующий можно купить, " +
+                 "только когда открыты все выше. Порядок меняется перетаскиванием строк. " +
+                 "Материки не из списка открываются в любой момент. Цена — в файле карты (строка region)")]
+        public List<ContinentStep> continentOrder = new List<ContinentStep>
+        {
+            new ContinentStep { regionId = "europe", chapterName = "Глава 1. Европа",
+                rewardText = "старт игры: вагоны, маршруты, толчок" },
+            new ContinentStep { regionId = "asia", chapterName = "Глава 2. Россия и Азия",
+                rewardText = "широкие пути (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.WideGauge } },
+            new ContinentStep { regionId = "africa", chapterName = "Глава 3. Африка",
+                rewardText = "ценные и срочные грузы (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.CargoTypes } },
+            new ContinentStep { regionId = "south_america", chapterName = "Глава 4. Южная Америка",
+                rewardText = "телепорт (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.Teleport } },
+            new ContinentStep { regionId = "oceania", chapterName = "Глава 5. Океания",
+                rewardText = "подводный путь в Америку (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.UnderseaLine } },
+            // Финал. Когда появится сюжет, сюда можно поставить requiresFeature = ContinentFeatures.StoryFinale:
+            // тогда Америку не купить, пока сюжет не вызовет Network.GrantFeature("story_finale").
+            new ContinentStep { regionId = "north_america", chapterName = "Глава 6. Северная Америка",
+                rewardText = "финал: Бостон" },
+        };
+
         [Header("Economy (черновик баланса, числа меняются здесь)")]
         [Tooltip("Цена вагона = база + за км × расстояние до города назначения (по прямой)")]
         [Min(0f)] public float wagonBasePrice = 20f;
@@ -281,6 +303,28 @@ namespace TrainManager.Data
         [Min(0.01f)]
         [Tooltip("Сколько реальных секунд длится 1 единица времени (дистанция / скорость)")]
         public float secondsPerTimeUnit = 1f;
+
+        /// <summary>Место материка в очереди открытия (0 — первый) или -1, если его нет в списке.</summary>
+        public int GetContinentIndex(string regionId)
+        {
+            if (continentOrder == null || regionId == null) return -1;
+            for (int i = 0; i < continentOrder.Count; i++)
+                if (continentOrder[i] != null && continentOrder[i].regionId == regionId) return i;
+            return -1;
+        }
+
+        public ContinentStep GetContinentStep(string regionId)
+        {
+            int i = GetContinentIndex(regionId);
+            return i >= 0 ? continentOrder[i] : null;
+        }
+
+        public RegionData GetRegion(string regionId)
+        {
+            foreach (RegionData r in regions)
+                if (r != null && r.regionId == regionId) return r;
+            return null;
+        }
 
         public QuestTemplate GetQuestTemplate(string templateId)
         {

@@ -8,6 +8,8 @@ namespace TrainManager.Core
     /// Сеть игрока: открытые регионы и купленные линии.
     /// Правила:
     /// - регион открывается за монеты (priceCoins региона; 0 — открыт с начала);
+    /// - материки открываются по очереди (GameDatabase → continentOrder): следующий — только когда открыты все выше;
+    /// - вместе с материком включаются его механики-крючки (HasFeature), например «teleport»;
     /// - линию можно купить, только если открыты регионы обоих её городов (так работают и межконтинентальные линии);
     /// - ездить можно только по купленным линиям;
     /// - вагоны предлагаются только в города открытых регионов.
@@ -29,6 +31,7 @@ namespace TrainManager.Core
             if (state.unlockedRegionIds == null) state.unlockedRegionIds = new List<string>();
             if (state.ownedLineIds == null) state.ownedLineIds = new List<string>();
             if (state.lineStates == null) state.lineStates = new List<LineState>();
+            if (state.grantedFeatures == null) state.grantedFeatures = new List<string>();
         }
 
         // ================= Проверки =================
@@ -271,6 +274,18 @@ namespace TrainManager.Core
                 reason = "регион уже открыт";
                 return false;
             }
+            RegionData blocker = GetOrderBlocker(region);
+            if (blocker != null)
+            {
+                reason = $"сначала открой «{blocker.displayName}»";
+                return false;
+            }
+            ContinentStep step = db.GetContinentStep(region.regionId);
+            if (step != null && !string.IsNullOrEmpty(step.requiresFeature) && !HasFeature(step.requiresFeature))
+            {
+                reason = "откроется по сюжету";
+                return false;
+            }
             if (!wallet.CanAfford(Currency.Coins, region.priceCoins))
             {
                 reason = $"не хватает монет ({region.priceCoins})";
@@ -292,6 +307,65 @@ namespace TrainManager.Core
 
             Unlock(region);
             return true;
+        }
+
+        // ================= Очередь материков =================
+
+        /// <summary>
+        /// Первый материк выше по очереди, который ещё закрыт (его надо открыть раньше), или null.
+        /// Материк не из списка очереди не ждёт никого.
+        /// </summary>
+        public RegionData GetOrderBlocker(RegionData region)
+        {
+            if (region == null) return null;
+            int index = db.GetContinentIndex(region.regionId);
+            for (int i = 0; i < index; i++)
+            {
+                ContinentStep prev = db.continentOrder[i];
+                RegionData prevRegion = prev != null ? db.GetRegion(prev.regionId) : null;
+                if (prevRegion != null && !IsRegionUnlocked(prevRegion)) return prevRegion;
+            }
+            return null;
+        }
+
+        /// <summary>Следующий материк по очереди, который можно открыть (не считая денег), или null — всё открыто.</summary>
+        public RegionData GetNextContinent()
+        {
+            if (db.continentOrder == null) return null;
+            foreach (ContinentStep step in db.continentOrder)
+            {
+                RegionData r = step != null ? db.GetRegion(step.regionId) : null;
+                if (r != null && !IsRegionUnlocked(r)) return r;
+            }
+            return null;
+        }
+
+        // ================= Механики-крючки =================
+
+        /// <summary>
+        /// Есть ли у игрока механика: её дал открытый материк (continentOrder → unlocksFeatures)
+        /// или она выдана отдельно (GrantFeature, например сюжетом). Пример: HasFeature(ContinentFeatures.Teleport).
+        /// </summary>
+        public bool HasFeature(string featureId)
+        {
+            if (string.IsNullOrEmpty(featureId)) return true;
+            if (state.grantedFeatures.Contains(featureId)) return true;
+            if (db.continentOrder == null) return false;
+            foreach (ContinentStep step in db.continentOrder)
+            {
+                if (step == null || step.unlocksFeatures == null || !step.unlocksFeatures.Contains(featureId)) continue;
+                if (state.unlockedRegionIds.Contains(step.regionId)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Выдать механику без материка (для сюжета и тестов).</summary>
+        public void GrantFeature(string featureId)
+        {
+            if (string.IsNullOrEmpty(featureId) || HasFeature(featureId)) return;
+            state.grantedFeatures.Add(featureId);
+            Debug.Log($"[Network] Открыта механика {featureId}");
+            events.RaiseFeatureUnlocked(featureId);
         }
 
         // ================= Старт =================
@@ -338,9 +412,22 @@ namespace TrainManager.Core
         {
             if (region == null || state.unlockedRegionIds.Contains(region.regionId)) return;
 
+            // Механики, которых ещё не было, — чтобы событие пришло только для новых
+            ContinentStep step = db.GetContinentStep(region.regionId);
+            var newFeatures = new List<string>();
+            if (step != null && step.unlocksFeatures != null)
+                foreach (string f in step.unlocksFeatures)
+                    if (!string.IsNullOrEmpty(f) && !HasFeature(f)) newFeatures.Add(f);
+
             state.unlockedRegionIds.Add(region.regionId);
-            Debug.Log($"[Network] Открыт регион {region.displayName}");
+            Debug.Log($"[Network] Открыт регион {region.displayName}" +
+                      (step != null && !string.IsNullOrEmpty(step.chapterName) ? $" ({step.chapterName})" : ""));
             events.RaiseRegionUnlocked(region);
+            foreach (string f in newFeatures)
+            {
+                Debug.Log($"[Network] Открыта механика {f}");
+                events.RaiseFeatureUnlocked(f);
+            }
         }
 
         private void Own(RailwayLineData line)
