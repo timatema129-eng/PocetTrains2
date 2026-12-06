@@ -54,6 +54,14 @@ namespace TrainManager.Data
         [Tooltip("Множитель цен техобслуживания, ремонта и буксировки для этой модели")]
         [Min(0f)] public float serviceCostMultiplier = 1f;
 
+        [Header("Разброс экземпляров (у каждого поезда этой модели — свой)")]
+        [Tooltip("±доля скорости. 0.1 = каждый поезд от −10% до +10% к baseSpeed")]
+        [Min(0f)] public float speedSpread = 0.1f;
+        [Tooltip("±доля запаса топлива. 0.15 = от −15% до +15% к maxFuel")]
+        [Min(0f)] public float fuelSpread = 0.15f;
+        [Tooltip("±доля износа. 0.2 = изнашивается от −20% до +20% относительно wearPerKm")]
+        [Min(0f)] public float wearSpread = 0.2f;
+
         [Header("Assembly")]
         [Tooltip("Сколько одинаковых деталей нужно для сборки (обычный 3 … крутой до 15)")]
         [Min(1)] public int partsRequiredForAssembly = 3;

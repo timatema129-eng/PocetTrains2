@@ -30,6 +30,9 @@ namespace TrainManager.UI
         [Tooltip("Пикселей в секунду бега земли на скорость поезда 50")]
         public float scrollPerSpeed50 = 220f;
 
+        private Button skipButton;
+        private TMP_Text skipLabel;
+
         private Image sky, hills, ground, rail;
         private readonly List<RectTransform> decor = new List<RectTransform>();
         private readonly List<Image> decorImages = new List<Image>();
@@ -68,6 +71,53 @@ namespace TrainManager.UI
             if (openButton != null) openButton.onClick.AddListener(Open);
             if (closeButton != null) closeButton.onClick.AddListener(() => gameObject.SetActive(false));
             BuildScene();
+            BuildSkipButton();
+        }
+
+        /// <summary>
+        /// Кнопка «Прибыть сейчас N $» рядом с крестиком. Создаётся из кода копией крестика,
+        /// поэтому сцену пересобирать не нужно.
+        /// </summary>
+        private void BuildSkipButton()
+        {
+            Transform closeT = closeButton != null ? closeButton.transform : transform.Find("Close");
+            if (closeT == null) return;
+            GameObject go = Instantiate(closeT.gameObject, closeT.parent);
+            go.name = "SkipTrip";
+            foreach (ClosePanelButton c in go.GetComponents<ClosePanelButton>()) Destroy(c);
+            skipButton = go.GetComponent<Button>();
+            if (skipButton == null) { Destroy(go); return; }
+            skipButton.onClick = new Button.ButtonClickedEvent();
+            skipButton.onClick.AddListener(() =>
+            {
+                TrainInstance t = Train;
+                if (t != null) root.Trains.TrySkipTrip(t);
+            });
+
+            var rt = (RectTransform)go.transform;
+            var closeRt = (RectTransform)closeT;
+            rt.sizeDelta = new Vector2(260f, closeRt.sizeDelta.y);
+            rt.anchoredPosition = closeRt.anchoredPosition - new Vector2(closeRt.sizeDelta.x + 10f, 0f);
+            skipLabel = go.GetComponentInChildren<TMP_Text>();
+            if (skipLabel != null) skipLabel.fontSize = 24f;
+
+            // Подпись сверху не должна залезать под кнопку
+            if (caption != null)
+            {
+                Vector2 size = caption.rectTransform.sizeDelta;
+                caption.rectTransform.sizeDelta = new Vector2(size.x - 270f, size.y);
+            }
+            go.SetActive(false);
+        }
+
+        private void UpdateSkipButton(TrainInstance train)
+        {
+            if (skipButton == null) return;
+            bool show = train != null && train.IsMoving;
+            if (skipButton.gameObject.activeSelf != show) skipButton.gameObject.SetActive(show);
+            if (!show) return;
+            skipButton.interactable = root.Trains.CanSkipTrip(train, out _);
+            if (skipLabel != null) skipLabel.text = $"Прибыть сейчас {root.Trains.GetSkipPrice(train)} $";
         }
 
         private void OnEnable()
@@ -91,6 +141,7 @@ namespace TrainManager.UI
             if (root == null || !root.IsReady) return;
 
             TrainInstance train = Train;
+            UpdateSkipButton(train);
             if (train == null || stage == null)
             {
                 if (caption != null) caption.text = "Выбери поезд в пути";
@@ -112,7 +163,7 @@ namespace TrainManager.UI
 
             bool moving = train.IsMoving;
             TrainData model = root.Trains.GetModel(train);
-            float speed = moving && model != null ? model.baseSpeed : 0f;
+            float speed = moving && model != null ? TrainStats.Speed(train, model) : 0f;
             float scroll = scrollPerSpeed50 * Mathf.Clamp(speed / 50f, 0.5f, 3f) * (moving ? 1f : 0f);
             float dt = Time.unscaledDeltaTime;
             float width = stage.rect.width;

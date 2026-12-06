@@ -34,6 +34,13 @@ namespace TrainManager.Core
         /// <summary>Поломка: нет / лёгкая / сломан.</summary>
         public BreakdownState breakdown = BreakdownState.None;
 
+        // ---- Личный разброс экземпляра (см. TrainStats). 1 = как у модели ----
+        /// <summary>Разброс уже выдан (у поездов из старых сохранений выдаётся при загрузке).</summary>
+        public bool statsRolled;
+        public float speedFactor = 1f;
+        public float fuelFactor = 1f;
+        public float wearFactor = 1f;
+
         public bool IsMoving => state == TrainState.Moving && trip != null && trip.IsActive;
     }
 
