@@ -39,12 +39,12 @@ namespace TrainManager.Core
             return count;
         }
 
-        /// <summary>Максимальный запас топлива: модель + топливные вагоны в составе.</summary>
+        /// <summary>Максимальный запас топлива: свой бак поезда (модель × разброс) + топливные вагоны в составе.</summary>
         public float GetCapacity(TrainInstance train)
         {
             TrainData model = train != null ? db.GetTrain(train.modelId) : null;
             if (model == null) return 0f;
-            return model.maxFuel + CountWagons(train, WagonKind.Fuel) * model.fuelPerFuelWagon;
+            return TrainStats.BaseFuel(train, model) + CountWagons(train, WagonKind.Fuel) * model.fuelPerFuelWagon;
         }
 
         /// <summary>Толчок при отправлении этого поезда (с текущим составом).</summary>
@@ -75,11 +75,10 @@ namespace TrainManager.Core
         }
 
         public bool HasFuelFor(TrainInstance train, float tripFuel) =>
-            train != null && tripFuel >= 0f && (DevMode.Enabled || train.fuel + 0.0001f >= tripFuel); // DevMode: ВРЕМЕННО
+            train != null && tripFuel >= 0f && train.fuel + 0.0001f >= tripFuel;
 
         public void Consume(TrainInstance train, float amount)
         {
-            if (DevMode.Enabled) return; // ВРЕМЕННО: в режиме разработчика топливо не тратится
             train.fuel = Mathf.Max(0f, train.fuel - amount);
         }
 
@@ -99,7 +98,7 @@ namespace TrainManager.Core
         {
             if (train == null || train.IsMoving || train.state == TrainState.Stranded) return;
 
-            bool empty = !DevMode.Enabled && train.fuel + 0.0001f < GetPushFuel(train); // DevMode: ВРЕМЕННО
+            bool empty = train.fuel + 0.0001f < GetPushFuel(train);
             if (empty && train.state != TrainState.OutOfFuel)
             {
                 train.state = TrainState.OutOfFuel;

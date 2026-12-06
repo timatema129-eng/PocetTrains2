@@ -55,7 +55,7 @@ namespace TrainManager.Core
         {
             TrainData model = Model(train);
             if (model == null || distanceKm <= 0f) return;
-            train.condition = Mathf.Clamp(train.condition - distanceKm * model.wearPerKm, 0f, 100f);
+            train.condition = Mathf.Clamp(train.condition - distanceKm * TrainStats.WearPerKm(train, model), 0f, 100f);
         }
 
         // ================= Техобслуживание =================
@@ -188,7 +188,7 @@ namespace TrainManager.Core
                 reason = "поезд исправен";
                 return false;
             }
-            if (withScrap ? !DevMode.Enabled && state.wallet.scrap < GetRepairScrap(train) // DevMode: ВРЕМЕННО
+            if (withScrap ? state.wallet.scrap < GetRepairScrap(train)
                           : !wallet.CanAfford(Currency.Coins, GetRepairCoins(train)))
             {
                 reason = withScrap ? $"нужно {GetRepairScrap(train)} лома" : $"нужно {GetRepairCoins(train)} монет";
@@ -207,8 +207,7 @@ namespace TrainManager.Core
             }
             if (withScrap)
             {
-                if (!DevMode.Enabled) // ВРЕМЕННО: в режиме разработчика лом не тратится
-                    state.wallet.scrap -= GetRepairScrap(train);
+                state.wallet.scrap -= GetRepairScrap(train);
                 events.RaisePartsChanged(); // лом изменился
             }
             else if (!wallet.TrySpend(Currency.Coins, GetRepairCoins(train), $"ремонт {train.instanceId}"))
