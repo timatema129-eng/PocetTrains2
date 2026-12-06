@@ -63,6 +63,7 @@ namespace TrainManager.Core
             }
 
             clock = new SystemGameClock();
+            SaveService.UseStressFile = database.stressTestTrains > 0;
             saves = new SaveService(clock);
 
             GameState loaded = saves.Load();
@@ -119,21 +120,23 @@ namespace TrainManager.Core
             Achievements = new AchievementService(State, database, Events, Rewards);
 
             // Подписки на сохранение — ДО догоняющего Tick, чтобы офлайн-выгрузка тоже сохранилась.
-            Events.TrainDeparted += (train, trip) => Save();
-            Events.TrainReachedStop += (train, city, isFinal) => Save();
-            Events.WagonBought += wagon => Save();
-            Events.WagonMoved += wagon => Save();
-            Events.StationChanged += city => Save();
-            Events.RegionUnlocked += region => Save();
-            Events.LineBought += line => Save();
-            Events.LineChanged += line => Save();
-            Events.PartsChanged += () => Save();
-            Events.TrainConditionChanged += train => Save();
-            Events.WalletChanged += (currency, balance, delta, reason) => Save(); // обмен, покупки, доход
-            Events.QuestsChanged += () => Save();
-            Events.AdsChanged += () => Save();
-            Events.MetroChanged += cityId => Save();
-            Events.AchievementUnlocked += a => Save();
+            // Событие только помечает «надо сохранить»; сам файл пишется не чаще раза в SaveIntervalSeconds
+            // (прибытие поезда с 5 вагонами раньше давало ~7 записей файла за один кадр).
+            Events.TrainDeparted += (train, trip) => RequestSave();
+            Events.TrainReachedStop += (train, city, isFinal) => RequestSave();
+            Events.WagonBought += wagon => RequestSave();
+            Events.WagonMoved += wagon => RequestSave();
+            Events.StationChanged += city => RequestSave();
+            Events.RegionUnlocked += region => RequestSave();
+            Events.LineBought += line => RequestSave();
+            Events.LineChanged += line => RequestSave();
+            Events.PartsChanged += () => RequestSave();
+            Events.TrainConditionChanged += train => RequestSave();
+            Events.WalletChanged += (currency, balance, delta, reason) => RequestSave(); // обмен, покупки, доход
+            Events.QuestsChanged += () => RequestSave();
+            Events.AdsChanged += () => RequestSave();
+            Events.MetroChanged += cityId => RequestSave();
+            Events.AchievementUnlocked += a => RequestSave();
 
             // Догнать время, пока игра была закрыта: поезда прибудут туда, куда успели доехать,
             // и выгрузят вагоны на пройденных остановках.
@@ -143,6 +146,9 @@ namespace TrainManager.Core
 
             ready = true;
             Save();
+
+            if (database.stressTestTrains > 0)
+                gameObject.AddComponent<StressTestRunner>().Setup(this, database.stressTestTrains);
         }
 
         private void StartNewGame()
@@ -196,6 +202,7 @@ namespace TrainManager.Core
         /// </summary>
         private void Repair()
         {
+            RemoveDuplicateIds();
             for (int i = State.trains.Count - 1; i >= 0; i--)
             {
                 TrainInstance train = State.trains[i];
@@ -268,6 +275,51 @@ namespace TrainManager.Core
         }
 
         /// <summary>
+        /// Дубли сущностей в сохранении: два поезда или два вагона с одним instanceId
+        /// (например, после ручной правки файла или сброса счётчика id). FindTrain/FindWagon берут первый,
+        /// второй становится «призраком»: на карте его не видно, а вагоны выгружаются не с того поезда.
+        /// Оставляем первый, остальные удаляем; счётчик id ставим после самого большого.
+        /// </summary>
+        private void RemoveDuplicateIds()
+        {
+            var seen = new HashSet<string>();
+            int removedTrains = State.trains.RemoveAll(t => t != null && !seen.Add(t.instanceId ?? ""));
+            seen.Clear();
+            if (State.wagons != null)
+            {
+                int removedWagons = State.wagons.RemoveAll(w => w != null && !seen.Add(w.instanceId ?? ""));
+                if (removedTrains + removedWagons > 0)
+                    Debug.LogWarning($"[Game] Дубли в сохранении удалены: поездов {removedTrains}, вагонов {removedWagons}");
+            }
+            foreach (TrainInstance t in State.trains)
+            {
+                if (t == null || t.wagonIds == null) continue;
+                var ids = new HashSet<string>();
+                t.wagonIds.RemoveAll(id => !ids.Add(id)); // один вагон дважды в составе
+            }
+
+            int maxNumber = 0;
+            foreach (TrainInstance t in State.trains) if (t != null) maxNumber = Mathf.Max(maxNumber, IdNumber(t.instanceId));
+            if (State.wagons != null)
+                foreach (WagonInstance w in State.wagons) if (w != null) maxNumber = Mathf.Max(maxNumber, IdNumber(w.instanceId));
+            if (State.quests != null)
+                foreach (QuestInstance q in State.quests) if (q != null) maxNumber = Mathf.Max(maxNumber, IdNumber(q.questId));
+            if (State.nextInstanceNumber <= maxNumber)
+            {
+                Debug.LogWarning($"[Game] Счётчик id ({State.nextInstanceNumber}) меньше уже выданных ({maxNumber}) — исправлен");
+                State.nextInstanceNumber = maxNumber + 1;
+            }
+        }
+
+        /// <summary>Число в конце id вида «train_12» (0, если его нет).</summary>
+        private static int IdNumber(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return 0;
+            int underscore = id.LastIndexOf('_');
+            return underscore >= 0 && int.TryParse(id.Substring(underscore + 1), out int n) ? n : 0;
+        }
+
+        /// <summary>
         /// Каждый вагон должен быть ровно в одном месте, а его города — существовать.
         /// </summary>
         private void RepairWagons()
@@ -319,6 +371,9 @@ namespace TrainManager.Core
             Trains.Tick();
             Quests.Tick();
             Metro.Tick();
+
+            if (saveRequested && Time.unscaledTime >= nextSaveTime)
+                Save();
         }
 
         private void OnApplicationPause(bool paused)
@@ -331,10 +386,28 @@ namespace TrainManager.Core
             Save();
         }
 
+        /// <summary>Не чаще, чем раз во столько секунд, пишется файл сохранения во время игры.</summary>
+        public const float SaveIntervalSeconds = 2f;
+
+        private bool saveRequested;
+        private float nextSaveTime;
+
+        /// <summary>Статистика сохранений (для стресс-теста).</summary>
+        public SaveService Saves => saves;
+
+        /// <summary>Пометить, что прогресс изменился: файл запишется в ближайшем Update (не чаще раза в 2 с).</summary>
+        public void RequestSave()
+        {
+            saveRequested = true;
+        }
+
+        /// <summary>Сохранить прямо сейчас (выход, пауза, важные моменты).</summary>
         public void Save()
         {
-            if (saves != null && State != null && IsReady)
-                saves.Save(State);
+            if (saves == null || State == null || !IsReady) return;
+            saves.Save(State);
+            saveRequested = false;
+            nextSaveTime = Time.unscaledTime + SaveIntervalSeconds;
         }
     }
 }

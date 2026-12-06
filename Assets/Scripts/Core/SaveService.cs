@@ -11,15 +11,26 @@ namespace TrainManager.Core
     public class SaveService
     {
         public const string FileName = "save.json";
+        /// <summary>Отдельный файл для стресс-теста, чтобы тест не испортил настоящую игру.</summary>
+        public const string StressFileName = "save_stress.json";
 
         private readonly IGameClock clock;
+
+        /// <summary>Сколько миллисекунд заняло последнее сохранение и сколько весит файл (для стресс-теста).</summary>
+        public float LastSaveMs { get; private set; }
+        public int LastSaveChars { get; private set; }
+        public int SaveCount { get; private set; }
 
         public SaveService(IGameClock clock)
         {
             this.clock = clock;
         }
 
-        public static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>Включить отдельный файл сохранения стресс-теста (до первой загрузки).</summary>
+        public static bool UseStressFile;
+
+        public static string SavePath =>
+            Path.Combine(Application.persistentDataPath, UseStressFile ? StressFileName : FileName);
 
         public static bool HasSave => File.Exists(SavePath);
 
@@ -29,25 +40,40 @@ namespace TrainManager.Core
 
             string path = SavePath;
             string tmp = path + ".tmp";
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 state.version = GameState.CurrentVersion;
                 state.savedUnixMs = clock.NowUnixMs;
-                File.WriteAllText(tmp, JsonUtility.ToJson(state, true));
+                // Без отступов: файл в 2–3 раза меньше и пишется быстрее (на телефоне это заметно)
+                string json = JsonUtility.ToJson(state, false);
+                File.WriteAllText(tmp, json);
 
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(tmp, path);
+
+                LastSaveChars = json.Length;
+                SaveCount++;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[Save] Не удалось сохранить в {path}: {e.Message}");
             }
+            LastSaveMs = (float)timer.Elapsed.TotalMilliseconds;
         }
 
         /// <summary>Загрузить сохранение. null — сохранения нет или файл повреждён.</summary>
         public GameState Load()
         {
             string path = SavePath;
+            string tmp = path + ".tmp";
+            if (!File.Exists(path) && File.Exists(tmp))
+            {
+                // Игра упала между удалением старого файла и переименованием нового — берём новый
+                Debug.LogWarning("[Save] Основного файла нет, восстанавливаем из save.json.tmp");
+                try { File.Move(tmp, path); }
+                catch (Exception e) { Debug.LogError($"[Save] Не удалось восстановить из .tmp: {e.Message}"); }
+            }
             if (!File.Exists(path)) return null;
 
             try

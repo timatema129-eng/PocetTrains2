@@ -16,9 +16,15 @@ namespace TrainManager.UI
 
         public TrainSelection selection;
 
+        private float nextRefresh;
+
         private void Update()
         {
             if (root == null || text == null || !root.IsReady) return;
+            // Текст меняется в десятых долях секунды — 5 раз в секунду достаточно. Каждая смена текста
+            // пересобирает общий Canvas и создаёт мусор (сборщик мусора на телефоне даёт рывки).
+            if (Time.unscaledTime < nextRefresh) return;
+            nextRefresh = Time.unscaledTime + 0.2f;
 
             TrainInstance train = selection != null ? selection.Selected : root.Trains.GetTrainByIndex(0);
             if (train == null)
