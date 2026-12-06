@@ -45,6 +45,10 @@ namespace TrainManager.Core
         public void RaiseRegionUnlocked(RegionData region) => RegionUnlocked?.Invoke(region);
         public void RaiseLineBought(RailwayLineData line) => LineBought?.Invoke(line);
 
+        /// <summary>Открылась механика-крючок (вместе с материком или от сюжета): ID из ContinentFeatures.</summary>
+        public event Action<string> FeatureUnlocked;
+        public void RaiseFeatureUnlocked(string featureId) => FeatureUnlocked?.Invoke(featureId);
+
         /// <summary>Изменились детали или лом (бокс, сборка, разборка).</summary>
         public event Action PartsChanged;
         /// <summary>Собран новый поезд.</summary>

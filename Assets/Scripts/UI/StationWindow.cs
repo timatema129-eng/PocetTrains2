@@ -177,7 +177,14 @@ namespace TrainManager.UI
             if (!root.Network.IsCityAccessible(City))
             {
                 RegionData region = City.region;
-                ListRow regionRow = AddRow($"<b>Регион «{region.displayName}» закрыт</b>", $"Открыть {region.priceCoins}",
+                ContinentStep step = root.Database.GetContinentStep(region.regionId);
+                string info = $"<b>Регион «{region.displayName}» закрыт</b>";
+                if (step != null && !string.IsNullOrEmpty(step.rewardText)) info += $"\nОткроет: {step.rewardText}";
+                RegionData blocker = root.Network.GetOrderBlocker(region);
+                if (blocker != null) info += $"\n<color=#ff8080>Сначала открой «{blocker.displayName}»</color>";
+                else if (!root.Network.CanUnlockRegion(region, out string why) && why != null && why.StartsWith("откроется"))
+                    info += $"\n<color=#ff8080>{why}</color>";
+                ListRow regionRow = AddRow(info, $"Открыть {region.priceCoins}",
                     () => root.Network.TryUnlockRegion(region));
                 regionRow.region = region;
             }

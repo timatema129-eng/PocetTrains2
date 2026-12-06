@@ -38,6 +38,9 @@ namespace TrainManager.Core
         /// <summary>Открытые регионы (regionId).</summary>
         public List<string> unlockedRegionIds = new List<string>();
 
+        /// <summary>Механики, выданные отдельно от материков (например, сюжетом): Network.GrantFeature.</summary>
+        public List<string> grantedFeatures = new List<string>();
+
         /// <summary>Купленные линии (lineId).</summary>
         public List<string> ownedLineIds = new List<string>();
 
