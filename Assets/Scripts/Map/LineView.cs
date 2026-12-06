@@ -6,7 +6,7 @@ using TrainManager.Data;
 namespace TrainManager.Map
 {
     /// <summary>
-    /// Линия на карте. Состоит из одной или нескольких картинок (сплошная, пунктир, две полосы).
+    /// Линия на карте: цельная полоса одного цвета и тёмный контур под ней (контур — в общем слое под всеми линиями).
     /// Цвета по умолчанию — из RailwayLineData; игрок может выбрать свой основной цвет.
     /// Некупленная линия рисуется тусклой.
     /// Нажатие на линию (по невидимой широкой полосе hitArea) — событие Clicked: открывается окно дороги.
@@ -18,7 +18,12 @@ namespace TrainManager.Map
         [Tooltip("Невидимая полоса вдоль линии, по которой ловится нажатие (шире самой линии)")]
         public Image hitArea;
 
+        [Tooltip("Тёмный контур дороги (лежит в общем слое контуров под всеми линиями)")]
+        public Image outline;
+
         public static readonly Color UnownedColor = new Color(0.12f, 0.12f, 0.16f, 0.5f);
+        public static readonly Color OutlineColor = new Color(0.05f, 0.06f, 0.1f, 0.9f);
+        private static readonly Color UnownedOutline = new Color(0f, 0f, 0f, 0.2f);
         private static readonly Color HitIdle = new Color(1f, 1f, 1f, 0f);
         private static readonly Color HitSelected = new Color(1f, 1f, 1f, 0.35f);
 
@@ -33,12 +38,14 @@ namespace TrainManager.Map
         private bool lastOwned;
         private bool lastElectrified;
         private Vector3 baseScale;
+        private Vector3 outlineBaseScale;
         private Color lastPrimary;
         private float baseWidth;
 
         private void Awake()
         {
             baseScale = transform.localScale;
+            if (outline != null) outlineBaseScale = outline.transform.localScale;
             baseWidth = ((RectTransform)transform).sizeDelta.y;
 
             // Полосы линии — все картинки, кроме полосы нажатия
@@ -53,9 +60,7 @@ namespace TrainManager.Map
             for (int i = 0; i < images.Length; i++)
             {
                 baseColors[i] = images[i].color;
-                // Основные полосы — те, что нарисованы основным цветом линии (вторая полоса двухцветной — нет)
-                isPrimary[i] = line == null || SameColor(baseColors[i], line.color) ||
-                               line.pattern != LinePattern.TwoTone;
+                isPrimary[i] = true; // линия цельная одного цвета — красится вся
             }
 
             if (hitArea != null)
@@ -97,6 +102,13 @@ namespace TrainManager.Map
             lastPrimary = primary;
             // Электрифицированная линия рисуется толще (линия повёрнута — толщина по локальной оси Y)
             transform.localScale = electrified ? new Vector3(baseScale.x, baseScale.y * 1.8f, baseScale.z) : baseScale;
+            if (outline != null)
+            {
+                outline.transform.localScale = electrified
+                    ? new Vector3(outlineBaseScale.x, outlineBaseScale.y * 1.8f, outlineBaseScale.z)
+                    : outlineBaseScale;
+                outline.color = owned ? OutlineColor : UnownedOutline;
+            }
 
             for (int i = 0; i < images.Length; i++)
             {

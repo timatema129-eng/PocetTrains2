@@ -280,24 +280,14 @@ namespace TrainManager.EditorTools
         }
 
         /// <summary>
-        /// Палитра стилей линий: 24 оттенка × 3 варианта яркости = 72 цвета, каждый — сплошной и пунктиром,
-        /// плюс двухцветные сочетания. Итого больше 300 различимых стилей (в референсе было ~20 цветов).
+        /// Палитра стилей линий: 24 оттенка × 3 варианта яркости = 72 цвета, все линии сплошные
+        /// (решение Артема 06.12: железная дорога — цельная линия, без пунктира и двухцветных полос).
         /// </summary>
         private static List<LineStyle> BuildPalette()
         {
-            const int hues = LinePalette.Hues;
-            var colors = new List<Color>(LinePalette.Colors);
-
             var palette = new List<LineStyle>();
-            foreach (Color c in colors) palette.Add(new LineStyle { primary = c, secondary = c, pattern = LinePattern.Solid });
-            foreach (Color c in colors) palette.Add(new LineStyle { primary = c, secondary = c, pattern = LinePattern.Dashed });
-            for (int i = 0; i < colors.Count; i++)
-            {
-                // Второй цвет — примерно противоположный оттенок
-                Color second = colors[(i + hues / 2 + 5) % colors.Count];
-                palette.Add(new LineStyle { primary = colors[i], secondary = second, pattern = LinePattern.TwoTone });
-                palette.Add(new LineStyle { primary = second, secondary = colors[i], pattern = LinePattern.TwoTone });
-            }
+            foreach (Color c in LinePalette.Colors)
+                palette.Add(new LineStyle { primary = c, secondary = c, pattern = LinePattern.Solid });
             return palette;
         }
 
