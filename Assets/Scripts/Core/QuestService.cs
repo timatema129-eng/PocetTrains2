@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -55,10 +56,10 @@ namespace TrainManager.Core
         {
             QuestTemplate t = GetTemplate(q);
             CityData city = db.GetCity(q.cityId);
-            string name = city != null ? city.displayName : q.cityId;
+            string name = city != null ? city.Name : q.cityId;
             string what = t != null && t.kind == QuestKind.TakeFrom
-                ? $"Увези {q.required} ваг. из города {name} (купленные здесь, доставка куда угодно)"
-                : $"Привези {q.required} ваг. в город {name}";
+                ? Loc.T("quest.take_from", q.required, name)
+                : Loc.T("quest.deliver_to", q.required, name);
             return $"{what}: {q.progress}/{q.required}";
         }
 

@@ -110,13 +110,13 @@ namespace TrainManager.Core
             // Сначала — бокс из наград (бесплатно), иначе за доллары
             if (GetOwnedBoxes(box.boxId) > 0)
                 state.wallet.boxes.Remove(box.boxId);
-            else if (!wallet.TrySpend(Currency.Dollars, box.priceDollars, box.displayName))
+            else if (!wallet.TrySpend(Currency.Dollars, box.priceDollars, box.Name))
                 return false;
 
             List<TrainData> pool = db.GetTrainsOfRarity(box.rarity);
             dropped = pool[random.Next(pool.Count)];
             AddParts(dropped.trainId, 1);
-            Debug.Log($"[Parts] {box.displayName}: деталь «{dropped.displayName}», теперь " +
+            Debug.Log($"[Parts] {box.Name}: деталь «{dropped.Name}», теперь " +
                       $"{GetParts(dropped.trainId)}/{dropped.partsRequiredForAssembly}");
             events.RaisePartsChanged();
             return true;
@@ -158,7 +158,7 @@ namespace TrainManager.Core
             }
             FindStack(model.trainId).count -= model.partsRequiredForAssembly;
             TrainInstance train = trains.CreateTrain(model, db.startCity);
-            Debug.Log($"[Parts] Собран поезд «{model.displayName}» в городе {db.startCity.displayName}");
+            Debug.Log($"[Parts] Собран поезд «{model.Name}» в городе {db.startCity.Name}");
             events.RaisePartsChanged();
             events.RaiseTrainAssembled(train);
             return train;

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -46,7 +47,7 @@ namespace TrainManager.UI
         private void Update()
         {
             if (root == null || !root.IsReady) return;
-            if (rows.Count == 0) Rebuild();
+            if (rows.Count == 0 || builtLanguage != Loc.Current) Rebuild();
             if (Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.5f;
             RefreshLive();
@@ -59,24 +60,25 @@ namespace TrainManager.UI
             rows.Clear();
             rowAmounts.Clear();
             rowBoxes.Clear();
+            builtLanguage = Loc.Current;
 
             rateRow = AddRow("");
-            AddRow("<b>Обмен $ → монеты</b> (обратно нельзя)");
+            AddRow(Loc.T("shop.exchange_header"));
             foreach (int amount in exchangeAmounts)
             {
                 int captured = amount;
-                ListRow row = AddRow("", "Обменять", () => root.Exchange.TryExchange(Amount(captured)));
+                ListRow row = AddRow("", Loc.T("shop.exchange"), () => root.Exchange.TryExchange(Amount(captured)));
                 rowAmounts.Add(amount);
                 rowBoxes.Add(null);
                 row.action = "exchange";
             }
 
-            AddRow("<b>Боксы</b> (детали и сборка — в окне «Боксы»)");
+            AddRow(Loc.T("shop.boxes_header"));
             foreach (BoxConfig box in root.Database.boxes)
             {
                 if (box == null) continue;
                 BoxConfig captured = box;
-                ListRow row = AddRow($"  {box.displayName}", root.Parts.GetOwnedBoxes(box.boxId) > 0 ? "Открыть бесплатно" : $"Открыть {box.priceDollars} $",
+                ListRow row = AddRow($"  {box.Name}", root.Parts.GetOwnedBoxes(box.boxId) > 0 ? Loc.T("boxes.open_free") : Loc.T("boxes.open_price", box.priceDollars),
                     () => root.Parts.TryOpenBox(captured, out _));
                 row.SetIcon(box.icon);
                 rowAmounts.Add(0);
@@ -84,16 +86,18 @@ namespace TrainManager.UI
                 row.action = "box";
             }
 
-            AddRow("<b>Реклама</b> (по желанию)");
-            AddRow("", "Смотреть", () => root.Ads.WatchSeries()).action = "series";
-            AddRow("", "Смотреть", () => root.Ads.WatchForDollars()).action = "dollarAd";
+            AddRow(Loc.T("shop.ads_header"));
+            AddRow("", Loc.T("ad.watch"), () => root.Ads.WatchSeries()).action = "series";
+            AddRow("", Loc.T("ad.watch"), () => root.Ads.WatchForDollars()).action = "dollarAd";
 
-            AddRow("<b>Покупки за реальные деньги</b>");
-            ListRow iap = AddRow("  Скоро", "—");
+            AddRow(Loc.T("shop.iap_header"));
+            ListRow iap = AddRow("  " + Loc.T("shop.soon"), "—");
             iap.button.interactable = false;
 
             RefreshLive();
         }
+
+        private string builtLanguage;
 
         private long Amount(int amount) => amount > 0 ? amount : root.Wallet.Dollars;
 
@@ -103,8 +107,9 @@ namespace TrainManager.UI
             int s = Mathf.CeilToInt(ex.SecondsToNextStep);
             if (rateRow != null && rateRow.label != null)
                 rateRow.label.text =
-                    $"<b>Курс: 1 $ = {ex.CurrentRate} монет</b> {(ex.IsRising ? "<color=#6fdc6f>▲ растёт</color>" : "<color=#ff6060>▼ падает</color>")}\n" +
-                    $"  день {ex.CycleDay} из {root.Database.exchangeCycleDays}, следующее изменение через {s / 3600}:{s / 60 % 60:00}:{s % 60:00} · у тебя {root.Wallet.Dollars} $";
+                    Loc.T("shop.rate", ex.CurrentRate) + " " +
+                    (ex.IsRising ? "<color=#6fdc6f>" + Loc.T("shop.rising") + "</color>" : "<color=#ff6060>" + Loc.T("shop.falling") + "</color>") + "\n  " +
+                    Loc.T("shop.rate_cycle", ex.CycleDay, root.Database.exchangeCycleDays, FormatTime(s), root.Wallet.Dollars);
 
             int k = 0;
             foreach (ListRow row in rows)
@@ -114,8 +119,8 @@ namespace TrainManager.UI
                     long dollars = Amount(rowAmounts[k]);
                     if (row.label != null)
                         row.label.text = rowAmounts[k] > 0
-                            ? $"  {dollars} $ → {dollars * ex.CurrentRate} монет"
-                            : $"  Все {dollars} $ → {dollars * ex.CurrentRate} монет";
+                            ? "  " + Loc.T("shop.exchange_row", dollars, dollars * ex.CurrentRate)
+                            : "  " + Loc.T("shop.exchange_all", dollars, dollars * ex.CurrentRate);
                     row.button.interactable = ex.CanExchange(dollars, out _);
                     k++;
                 }
@@ -124,15 +129,15 @@ namespace TrainManager.UI
                     AdsService ads = root.Ads;
                     if (row.label != null)
                         row.label.text = ads.SeriesDone
-                            ? $"  Серия дня: {ads.SeriesWatched}/{ads.SeriesLength} ✓ · новая через {FormatTime(ads.SecondsToNewDay)}"
-                            : $"  Серия дня: {ads.SeriesWatched}/{ads.SeriesLength} · за просмотр: {ads.Describe(ads.NextSeriesReward)}" +
-                              (ads.SeriesWatched == ads.SeriesLength - 1 ? " <color=#ffd24a>(супербонус)</color>" : "");
+                            ? "  " + Loc.T("shop.series_done", ads.SeriesWatched, ads.SeriesLength, FormatTime(ads.SecondsToNewDay))
+                            : "  " + Loc.T("shop.series", ads.SeriesWatched, ads.SeriesLength, ads.Describe(ads.NextSeriesReward)) +
+                              (ads.SeriesWatched == ads.SeriesLength - 1 ? " <color=#ffd24a>" + Loc.T("shop.superbonus") + "</color>" : "");
                     row.button.interactable = !ads.SeriesDone;
                 }
                 else if (row.action == "dollarAd")
                 {
                     if (row.label != null)
-                        row.label.text = $"  Посмотри рекламу — получи {root.Database.adDollarReward} $ · осталось сегодня {root.Ads.DollarAdsLeft}";
+                        row.label.text = "  " + Loc.T("ad.offer", root.Database.adDollarReward) + " · " + Loc.T("shop.ads_left", root.Ads.DollarAdsLeft);
                     row.button.interactable = root.Ads.DollarAdsLeft > 0;
                 }
                 else if (row.action == "box")

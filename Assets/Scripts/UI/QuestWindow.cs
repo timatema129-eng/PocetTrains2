@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Map;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -48,7 +49,7 @@ namespace TrainManager.UI
 
             var sb = new StringBuilder();
             foreach (QuestInstance q in root.Quests.Active) sb.Append(q.questId).Append(':').Append(q.progress).Append(',');
-            sb.Append('|').Append(root.State.claimedAchievementIds.Count);
+            sb.Append('|').Append(root.State.claimedAchievementIds.Count).Append('|').Append(Loc.Current);
             string sig = sb.ToString();
             if (sig != signature)
             {
@@ -69,24 +70,24 @@ namespace TrainManager.UI
             rows.Clear();
             rowQuests.Clear();
 
-            AddRow("<b>Задания</b>", null);
-            if (root.Quests.Active.Count == 0) AddRow("  Сейчас заданий нет — новые появляются со временем", null);
+            AddRow(Loc.T("quests.header"), null);
+            if (root.Quests.Active.Count == 0) AddRow("  " + Loc.T("quests.none"), null);
             foreach (QuestInstance q in root.Quests.Active)
             {
                 string cityId = q.cityId;
                 ListRow row = AddRow(QuestText(q), q);
-                row.Set(QuestText(q), "Показать", () => Show(cityId));
+                row.Set(QuestText(q), Loc.T("common.show"), () => Show(cityId));
             }
 
-            AddRow("<b>Достижения</b>", null);
+            AddRow(Loc.T("quests.achievements_header"), null);
             foreach (AchievementData a in root.Database.achievements)
             {
                 if (a == null) continue;
                 bool done = root.Achievements.IsClaimed(a);
                 long value = System.Math.Min(root.Achievements.GetValue(a.stat), a.target);
                 AddRow(done
-                    ? $"  <color=#6fdc6f>✓ {a.displayName}</color> · {root.Achievements.DescribeReward(a)}"
-                    : $"  {a.displayName}: {value}/{a.target} · награда {root.Achievements.DescribeReward(a)}", null);
+                    ? $"  <color=#6fdc6f>✓ {a.Name}</color> · {root.Achievements.DescribeReward(a)}"
+                    : "  " + Loc.T("quests.achievement_row", a.Name, value, a.target, root.Achievements.DescribeReward(a)), null);
             }
         }
 
@@ -94,7 +95,7 @@ namespace TrainManager.UI
         {
             int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
             return $"  <color=#ffd24a>!</color> {root.Quests.Describe(q)}\n" +
-                   $"  осталось {s / 3600}:{s / 60 % 60:00}:{s % 60:00} · награда {root.Quests.DescribeReward(q)}";
+                   "  " + Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}", root.Quests.DescribeReward(q));
         }
 
         private void Show(string cityId)

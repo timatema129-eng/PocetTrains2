@@ -1,0 +1,256 @@
+# Названия: города (city.ID из файлов карты), регионы, главы, поезда, вагоны, боксы, достижения, локации, метро.
+# Нет строки или пустая ячейка — берётся английский, затем русское название из данных игры.
+key	ru	en	es	pt	de	fr	it	tr	pl	uk	id	vi	ja	ko	zh
+city.london	Лондон	London	Londres	Londres	London	Londres	Londra	Londra	Londyn	Лондон	London	Luân Đôn	ロンドン	런던	伦敦
+city.manchester	Манчестер	Manchester	Manchester	Manchester	Manchester	Manchester	Manchester	Manchester	Manchester	Манчестер	Manchester	Manchester	マンチェスター	맨체스터	曼彻斯特
+city.edinburgh	Эдинбург	Edinburgh	Edimburgo	Edimburgo	Edinburgh	Édimbourg	Edimburgo	Edinburgh	Edynburg	Единбург	Edinburgh	Edinburgh	エディンバラ	에든버러	爱丁堡
+city.dublin	Дублин	Dublin	Dublín	Dublin	Dublin	Dublin	Dublin	Dublin	Dublin	Дублін	Dublin	Dublin	ダブリン	더블린	都柏林
+city.reykjavik	Рейкьявик	Reykjavík	Reykjavík	Reykjavík	Reykjavík	Reykjavík	Reykjavík	Reykjavík	Reykjavík	Рейк'явік	Reykjavík	Reykjavík	レイキャビク	레이캬비크	雷克雅未克
+city.paris	Париж	Paris	París	Paris	Paris	Paris	Parigi	Paris	Paryż	Париж	Paris	Pa-ri	パリ	파리	巴黎
+city.bordeaux	Бордо	Bordeaux	Burdeos	Bordeaux	Bordeaux	Bordeaux	Bordeaux	Bordeaux	Bordeaux	Бордо	Bordeaux	Bordeaux	ボルドー	보르도	波尔多
+city.lyon	Лион	Lyon	Lyon	Lyon	Lyon	Lyon	Lione	Lyon	Lyon	Ліон	Lyon	Lyon	リヨン	리옹	里昂
+city.marseille	Марсель	Marseille	Marsella	Marselha	Marseille	Marseille	Marsiglia	Marseille	Marsylia	Марсель	Marseille	Marseille	マルセイユ	마르세유	马赛
+city.brussels	Брюссель	Brussels	Bruselas	Bruxelas	Brüssel	Bruxelles	Bruxelles	Brüksel	Bruksela	Брюссель	Brussels	Brussels	ブリュッセル	브뤼셀	布鲁塞尔
+city.amsterdam	Амстердам	Amsterdam	Ámsterdam	Amsterdã	Amsterdam	Amsterdam	Amsterdam	Amsterdam	Amsterdam	Амстердам	Amsterdam	Amsterdam	アムステルダム	암스테르담	阿姆斯特丹
+city.cologne	Кёльн	Cologne	Colonia	Colônia	Köln	Cologne	Colonia	Köln	Kolonia	Кельн	Köln	Köln	ケルン	쾰른	科隆
+city.frankfurt	Франкфурт	Frankfurt	Fráncfort	Frankfurt	Frankfurt	Francfort	Francoforte	Frankfurt	Frankfurt nad Menem	Франкфурт	Frankfurt	Frankfurt	フランクフルト	프랑크푸르트	法兰克福
+city.hamburg	Гамбург	Hamburg	Hamburgo	Hamburgo	Hamburg	Hambourg	Amburgo	Hamburg	Hamburg	Гамбург	Hamburg	Hamburg	ハンブルク	함부르크	汉堡
+city.berlin	Берлин	Berlin	Berlín	Berlim	Berlin	Berlin	Berlino	Berlin	Berlin	Берлін	Berlin	Berlin	ベルリン	베를린	柏林
+city.munich	Мюнхен	Munich	Múnich	Munique	München	Munich	Monaco di Baviera	Münih	Monachium	Мюнхен	München	München	ミュンヘン	뮌헨	慕尼黑
+city.zurich	Цюрих	Zurich	Zúrich	Zurique	Zürich	Zurich	Zurigo	Zürih	Zurych	Цюрих	Zurich	Zurich	チューリッヒ	취리히	苏黎世
+city.milan	Милан	Milan	Milán	Milão	Mailand	Milan	Milano	Milan	Mediolan	Мілан	Milano	Milan	ミラノ	밀라노	米兰
+city.venice	Венеция	Venice	Venecia	Veneza	Venedig	Venise	Venezia	Venedik	Wenecja	Венеція	Venesia	Venice	ヴェネツィア	베네치아	威尼斯
+city.rome	Рим	Rome	Roma	Roma	Rom	Rome	Roma	Roma	Rzym	Рим	Roma	Roma	ローマ	로마	罗马
+city.naples	Неаполь	Naples	Nápoles	Nápoles	Neapel	Naples	Napoli	Napoli	Neapol	Неаполь	Napoli	Naples	ナポリ	나폴리	那不勒斯
+city.madrid	Мадрид	Madrid	Madrid	Madrid	Madrid	Madrid	Madrid	Madrid	Madrid	Мадрид	Madrid	Madrid	マドリード	마드리드	马德里
+city.barcelona	Барселона	Barcelona	Barcelona	Barcelona	Barcelona	Barcelone	Barcellona	Barcelona	Barcelona	Барселона	Barcelona	Barcelona	バルセロナ	바르셀로나	巴塞罗那
+city.valencia	Валенсия	Valencia	Valencia	Valência	Valencia	Valence	Valencia	Valencia	Walencja	Валенсія	Valencia	Valencia	バレンシア	발렌시아	巴伦西亚
+city.seville	Севилья	Seville	Sevilla	Sevilha	Sevilla	Séville	Siviglia	Sevilla	Sewilla	Севілья	Sevilla	Seville	セビリア	세비야	塞维利亚
+city.lisbon	Лиссабон	Lisbon	Lisboa	Lisboa	Lissabon	Lisbonne	Lisbona	Lizbon	Lizbona	Лісабон	Lisbon	Lisbon	リスボン	리스본	里斯本
+city.porto	Порту	Porto	Oporto	Porto	Porto	Porto	Porto	Porto	Porto	Порту	Porto	Porto	ポルト	포르투	波尔图
+city.copenhagen	Копенгаген	Copenhagen	Copenhague	Copenhague	Kopenhagen	Copenhague	Copenaghen	Kopenhag	Kopenhaga	Копенгаген	Kopenhagen	Copenhagen	コペンハーゲン	코펜하겐	哥本哈根
+city.oslo	Осло	Oslo	Oslo	Oslo	Oslo	Oslo	Oslo	Oslo	Oslo	Осло	Oslo	Oslo	オスロ	오슬로	奥斯陆
+city.stockholm	Стокгольм	Stockholm	Estocolmo	Estocolmo	Stockholm	Stockholm	Stoccolma	Stockholm	Sztokholm	Стокгольм	Stockholm	Stockholm	ストックホルム	스톡홀름	斯德哥尔摩
+city.helsinki	Хельсинки	Helsinki	Helsinki	Helsinque	Helsinki	Helsinki	Helsinki	Helsinki	Helsinki	Гельсінкі	Helsinki	Helsinki	ヘルシンキ	헬싱키	赫尔辛基
+city.tallinn	Таллин	Tallinn	Tallin	Tallinn	Tallinn	Tallinn	Tallinn	Tallinn	Tallinn	Таллінн	Tallinn	Tallinn	タリン	탈린	塔林
+city.riga	Рига	Riga	Riga	Riga	Riga	Riga	Riga	Riga	Ryga	Рига	Riga	Riga	リガ	리가	里加
+city.vilnius	Вильнюс	Vilnius	Vilnius	Vilnius	Vilnius	Vilnius	Vilnius	Vilnius	Wilno	Вільнюс	Vilnius	Vilnius	ヴィリニュス	빌뉴스	维尔纽斯
+city.gdansk	Гданьск	Gdańsk	Gdańsk	Gdańsk	Danzig	Gdańsk	Gdańsk	Gdańsk	Gdańsk	Гданськ	Gdańsk	Gdańsk	グダニスク	그단스크	格但斯克
+city.warsaw	Варшава	Warsaw	Varsovia	Varsóvia	Warschau	Varsovie	Varsavia	Varşova	Warszawa	Варшава	Warsawa	Vác-xa-va	ワルシャワ	바르샤바	华沙
+city.krakow	Краков	Kraków	Cracovia	Cracóvia	Krakau	Cracovie	Cracovia	Kraków	Kraków	Краків	Kraków	Kraków	クラクフ	크라쿠프	克拉科夫
+city.prague	Прага	Prague	Praga	Praga	Prag	Prague	Praga	Prag	Praga	Прага	Praha	Praha	プラハ	프라하	布拉格
+city.vienna	Вена	Vienna	Viena	Viena	Wien	Vienne	Vienna	Viyana	Wiedeń	Відень	Wina	Viên	ウィーン	빈	维也纳
+city.budapest	Будапешт	Budapest	Budapest	Budapeste	Budapest	Budapest	Budapest	Budapeşte	Budapeszt	Будапешт	Budapest	Budapest	ブダペスト	부다페스트	布达佩斯
+city.zagreb	Загреб	Zagreb	Zagreb	Zagreb	Zagreb	Zagreb	Zagreb	Zagreb	Zagreb	Загреб	Zagreb	Zagreb	ザグレブ	자그레브	萨格勒布
+city.belgrade	Белград	Belgrade	Belgrado	Belgrado	Belgrad	Belgrade	Belgrado	Belgrad	Belgrad	Белград	Belgrade	Belgrade	ベオグラード	베오그라드	贝尔格莱德
+city.bucharest	Бухарест	Bucharest	Bucarest	Bucareste	Bukarest	Bucarest	Bucarest	Bükreş	Bukareszt	Бухарест	Bukares	Bucharest	ブカレスト	부쿠레슈티	布加勒斯特
+city.sofia	София	Sofia	Sofía	Sofia	Sofia	Sofia	Sofia	Sofia	Sofia	Софія	Sofia	Sofia	ソフィア	소피아	索非亚
+city.athens	Афины	Athens	Atenas	Atenas	Athen	Athènes	Atene	Atina	Ateny	Афіни	Athena	Athena	アテネ	아테네	雅典
+city.istanbul	Стамбул	Istanbul	Estambul	Istambul	Istanbul	Istanbul	Istanbul	İstanbul	Stambuł	Стамбул	Istanbul	Istanbul	イスタンブール	이스탄불	伊斯坦布尔
+city.kyiv	Киев	Kyiv	Kiev	Kiev	Kyjiw	Kiev	Kiev	Kiev	Kijów	Київ	Kyiv	Kyiv	キーウ	키이우	基辅
+city.odesa	Одесса	Odesa	Odesa	Odesa	Odessa	Odessa	Odessa	Odesa	Odessa	Одеса	Odesa	Odesa	オデーサ	오데사	敖德萨
+city.minsk	Минск	Minsk	Minsk	Minsk	Minsk	Minsk	Minsk	Minsk	Mińsk	Мінськ	Minsk	Minsk	ミンスク	민스크	明斯克
+city.st_petersburg	Санкт-Петербург	Saint Petersburg	San Petersburgo	São Petersburgo	Sankt Petersburg	Saint-Pétersbourg	San Pietroburgo	Sankt-Peterburg	Petersburg	Санкт-Петербург	Sankt-Peterburg	Sankt-Peterburg	サンクトペテルブルク	상트페테르부르크	圣彼得堡
+city.moscow	Москва	Moscow	Moscú	Moscou	Moskau	Moscou	Mosca	Moskova	Moskwa	Москва	Moskwa	Mát-xcơ-va	モスクワ	모스크바	莫斯科
+city.kazan	Казань	Kazan	Kazán	Kazan	Kazan	Kazan	Kazan	Kazan	Kazań	Казань	Kazan	Kazan	カザン	카잔	喀山
+city.volgograd	Волгоград	Volgograd	Volgogrado	Volgograd	Wolgograd	Volgograd	Volgograd	Volgograd	Wołgograd	Волгоград	Volgograd	Volgograd	ヴォルゴグラード	볼고그라드	伏尔加格勒
+city.rostov	Ростов-на-Дону	Rostov-on-Don	Rostov del Don	Rostov do Don	Rostow am Don	Rostov-sur-le-Don	Rostov sul Don	Rostov-na-Donu	Rostów nad Donem	Ростов-на-Дону	Rostov-na-Donu	Rostov trên sông Đông	ロストフ・ナ・ドヌ	로스토프나도누	顿河畔罗斯托夫
+city.ankara	Анкара	Ankara	Ankara	Ankara	Ankara	Ankara	Ankara	Ankara	Ankara	Анкара	Ankara	Ankara	アンカラ	앙카라	安卡拉
+city.tbilisi	Тбилиси	Tbilisi	Tiflis	Tbilisi	Tiflis	Tbilisi	Tbilisi	Tbilisi	Tbilisi	Тбілісі	Tbilisi	Tbilisi	トビリシ	트빌리시	第比利斯
+city.yerevan	Ереван	Yerevan	Ereván	Erevã	Jerewan	Erevan	Erevan	Erivan	Erywań	Єреван	Yerevan	Yerevan	エレバン	예레반	埃里温
+city.baku	Баку	Baku	Bakú	Baku	Baku	Baku	Baku	Bakü	Baku	Баку	Baku	Baku	バクー	바쿠	巴库
+city.tehran	Тегеран	Tehran	Teherán	Teerã	Teheran	Téhéran	Teheran	Tahran	Teheran	Тегеран	Teheran	Tehran	テヘラン	테헤란	德黑兰
+city.mashhad	Мешхед	Mashhad	Mashhad	Mashhad	Mashhad	Mashhad	Mashhad	Meşhed	Meszhed	Мешхед	Mashhad	Mashhad	マシュハド	마슈하드	马什哈德
+city.baghdad	Багдад	Baghdad	Bagdad	Bagdá	Bagdad	Bagdad	Baghdad	Bağdat	Bagdad	Багдад	Baghdad	Baghdad	バグダード	바그다드	巴格达
+city.damascus	Дамаск	Damascus	Damasco	Damasco	Damaskus	Damas	Damasco	Şam	Damaszek	Дамаск	Damaskus	Damascus	ダマスカス	다마스쿠스	大马士革
+city.tel_aviv	Тель-Авив	Tel Aviv	Tel Aviv	Tel Aviv	Tel Aviv	Tel Aviv	Tel Aviv	Tel Aviv	Tel Aviv	Тель-Авів	Tel Aviv	Tel Aviv	テルアビブ	텔아비브	特拉维夫
+city.amman	Амман	Amman	Amán	Amã	Amman	Amman	Amman	Amman	Amman	Амман	Amman	Amman	アンマン	암만	安曼
+city.riyadh	Эр-Рияд	Riyadh	Riad	Riad	Riad	Riyad	Riad	Riyad	Rijad	Ер-Ріяд	Riyadh	Riyadh	リヤド	리야드	利雅得
+city.jeddah	Джидда	Jeddah	Yeda	Jidá	Dschidda	Djeddah	Gedda	Cidde	Dżudda	Джидда	Jeddah	Jeddah	ジッダ	제다	吉达
+city.dubai	Дубай	Dubai	Dubái	Dubai	Dubai	Dubaï	Dubai	Dubai	Dubaj	Дубай	Dubai	Dubai	ドバイ	두바이	迪拜
+city.muscat	Маскат	Muscat	Mascate	Mascate	Maskat	Mascate	Mascate	Maskat	Maskat	Маскат	Muscat	Muscat	マスカット	무스카트	马斯喀特
+city.ashgabat	Ашхабад	Ashgabat	Asjabad	Asgabate	Aşgabat	Achgabat	Aşgabat	Aşkabat	Aszchabad	Ашгабат	Ashgabat	Ashgabat	アシガバート	아시가바트	阿什哈巴德
+city.tashkent	Ташкент	Tashkent	Taskent	Tasquente	Taschkent	Tachkent	Tashkent	Taşkent	Taszkent	Ташкент	Tashkent	Tashkent	タシュケント	타슈켄트	塔什干
+city.almaty	Алматы	Almaty	Almaty	Almaty	Almaty	Almaty	Almaty	Almaty	Ałmaty	Алмати	Almaty	Almaty	アルマトイ	알마티	阿拉木图
+city.astana	Астана	Astana	Astana	Astana	Astana	Astana	Astana	Astana	Astana	Астана	Astana	Astana	アスタナ	아스타나	阿斯塔纳
+city.kabul	Кабул	Kabul	Kabul	Kabul	Kabul	Kaboul	Kabul	Kabul	Kabul	Кабул	Kabul	Kabul	カブール	카불	喀布尔
+city.karachi	Карачи	Karachi	Karachi	Carachi	Karatschi	Karachi	Karachi	Karaçi	Karaczi	Карачі	Karachi	Karachi	カラチ	카라치	卡拉奇
+city.lahore	Лахор	Lahore	Lahore	Lahore	Lahore	Lahore	Lahore	Lahor	Lahore	Лахор	Lahore	Lahore	ラホール	라호르	拉合尔
+city.delhi	Дели	Delhi	Delhi	Délhi	Delhi	Delhi	Delhi	Delhi	Delhi	Делі	Delhi	Delhi	デリー	델리	德里
+city.mumbai	Мумбаи	Mumbai	Bombay	Mumbai	Mumbai	Bombay	Mumbai	Mumbai	Mumbaj	Мумбаї	Mumbai	Mumbai	ムンバイ	뭄바이	孟买
+city.bangalore	Бангалор	Bengaluru	Bengaluru	Bengaluru	Bengaluru	Bengaluru	Bengaluru	Bengaluru	Bengaluru	Бенгалуру	Bengaluru	Bengaluru	ベンガルール	벵갈루루	班加罗尔
+city.chennai	Ченнаи	Chennai	Chennai	Chennai	Chennai	Chennai	Chennai	Chennai	Ćennaj	Ченнаї	Chennai	Chennai	チェンナイ	첸나이	金奈
+city.kolkata	Калькутта	Kolkata	Calcuta	Calcutá	Kalkutta	Calcutta	Calcutta	Kalküta	Kalkuta	Колката	Kolkata	Kolkata	コルカタ	콜카타	加尔各答
+city.colombo	Коломбо	Colombo	Colombo	Colombo	Colombo	Colombo	Colombo	Colombo	Colombo	Коломбо	Colombo	Colombo	コロンボ	콜롬보	科伦坡
+city.dhaka	Дакка	Dhaka	Daca	Daca	Dhaka	Dacca	Dacca	Dakka	Dhaka	Дакка	Dhaka	Dhaka	ダッカ	다카	达卡
+city.yangon	Янгон	Yangon	Rangún	Rangum	Rangun	Rangoun	Yangon	Yangon	Rangun	Янгон	Yangon	Yangon	ヤンゴン	양곤	仰光
+city.bangkok	Бангкок	Bangkok	Bangkok	Banguecoque	Bangkok	Bangkok	Bangkok	Bangkok	Bangkok	Бангкок	Bangkok	Bangkok	バンコク	방콕	曼谷
+city.hanoi	Ханой	Hanoi	Hanói	Hanói	Hanoi	Hanoi	Hanoi	Hanoi	Hanoi	Ханой	Hanoi	Hà Nội	ハノイ	하노이	河内
+city.ho_chi_minh	Хошимин	Ho Chi Minh City	Ciudad Ho Chi Minh	Cidade de Ho Chi Minh	Ho-Chi-Minh-Stadt	Hô Chi Minh-Ville	Città di Ho Chi Minh	Ho Chi Minh Kenti	Ho Chi Minh	Хошимін	Kota Ho Chi Minh	TP. Hồ Chí Minh	ホーチミン	호찌민	胡志明市
+city.kuala_lumpur	Куала-Лумпур	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Kuala Lumpur	Куала-Лумпур	Kuala Lumpur	Kuala Lumpur	クアラルンプール	쿠알라룸푸르	吉隆坡
+city.singapore	Сингапур	Singapore	Singapur	Singapura	Singapur	Singapour	Singapura	Singapur	Singapur	Сінгапур	Singapura	Singapore	シンガポール	싱가포르	新加坡
+city.jakarta	Джакарта	Jakarta	Yakarta	Jacarta	Jakarta	Jakarta	Giacarta	Cakarta	Dżakarta	Джакарта	Jakarta	Jakarta	ジャカルタ	자카르타	雅加达
+city.surabaya	Сурабая	Surabaya	Surabaya	Surabaya	Surabaya	Surabaya	Surabaya	Surabaya	Surabaja	Сурабая	Surabaya	Surabaya	スラバヤ	수라바야	泗水
+city.manila	Манила	Manila	Manila	Manila	Manila	Manille	Manila	Manila	Manila	Маніла	Manila	Manila	マニラ	마닐라	马尼拉
+city.kunming	Куньмин	Kunming	Kunming	Kunming	Kunming	Kunming	Kunming	Kunming	Kunming	Куньмін	Kunming	Côn Minh	昆明	쿤밍	昆明
+city.guangzhou	Гуанчжоу	Guangzhou	Cantón	Cantão	Guangzhou	Canton	Canton	Guangzhou	Kanton	Гуанчжоу	Guangzhou	Quảng Châu	広州	광저우	广州
+city.hong_kong	Гонконг	Hong Kong	Hong Kong	Hong Kong	Hong Kong	Hong Kong	Hong Kong	Hong Kong	Hongkong	Гонконг	Hong Kong	Hồng Kông	香港	홍콩	香港
+city.chengdu	Чэнду	Chengdu	Chengdu	Chengdu	Chengdu	Chengdu	Chengdu	Chengdu	Chengdu	Ченду	Chengdu	Thành Đô	成都	청두	成都
+city.wuhan	Ухань	Wuhan	Wuhan	Wuhan	Wuhan	Wuhan	Wuhan	Wuhan	Wuhan	Ухань	Wuhan	Vũ Hán	武漢	우한	武汉
+city.shanghai	Шанхай	Shanghai	Shanghái	Xangai	Shanghai	Shanghai	Shanghai	Şanghay	Szanghaj	Шанхай	Shanghai	Thượng Hải	上海	상하이	上海
+city.xian	Сиань	Xi'an	Xi'an	Xian	Xi'an	Xi'an	Xi'an	Xi'an	Xi’an	Сіань	Xi'an	Tây An	西安	시안	西安
+city.beijing	Пекин	Beijing	Pekín	Pequim	Peking	Pékin	Pechino	Pekin	Pekin	Пекін	Beijing	Bắc Kinh	北京	베이징	北京
+city.urumqi	Урумчи	Ürümqi	Urumqi	Ürümqi	Ürümqi	Ürümqi	Ürümqi	Ürümqi	Urumczi	Урумчі	Ürümqi	Urumqi	ウルムチ	우루무치	乌鲁木齐
+city.harbin	Харбин	Harbin	Harbin	Harbin	Harbin	Harbin	Harbin	Harbin	Harbin	Харбін	Harbin	Cáp Nhĩ Tân	ハルビン	하얼빈	哈尔滨
+city.ulaanbaatar	Улан-Батор	Ulaanbaatar	Ulán Bator	Ulã Bator	Ulaanbaatar	Oulan-Bator	Ulan Bator	Ulan Batur	Ułan Bator	Улан-Батор	Ulaanbaatar	Ulaanbaatar	ウランバートル	울란바토르	乌兰巴托
+city.seoul	Сеул	Seoul	Seúl	Seul	Seoul	Séoul	Seul	Seul	Seul	Сеул	Seoul	Seoul	ソウル	서울	首尔
+city.busan	Пусан	Busan	Busan	Busan	Busan	Busan	Busan	Busan	Pusan	Пусан	Busan	Busan	釜山	부산	釜山
+city.fukuoka	Фукуока	Fukuoka	Fukuoka	Fukuoka	Fukuoka	Fukuoka	Fukuoka	Fukuoka	Fukuoka	Фукуока	Fukuoka	Fukuoka	福岡	후쿠오카	福冈
+city.osaka	Осака	Osaka	Osaka	Osaka	Osaka	Osaka	Osaka	Osaka	Osaka	Осака	Osaka	Osaka	大阪	오사카	大阪
+city.tokyo	Токио	Tokyo	Tokio	Tóquio	Tokio	Tokyo	Tokyo	Tokyo	Tokio	Токіо	Tokyo	Tokyo	東京	도쿄	东京
+city.sapporo	Саппоро	Sapporo	Sapporo	Sapporo	Sapporo	Sapporo	Sapporo	Sapporo	Sapporo	Саппоро	Sapporo	Sapporo	札幌	삿포로	札幌
+city.yekaterinburg	Екатеринбург	Yekaterinburg	Ekaterimburgo	Ecaterimburgo	Jekaterinburg	Iekaterinbourg	Ekaterinburg	Yekaterinburg	Jekaterynburg	Єкатеринбург	Yekaterinburg	Yekaterinburg	エカテリンブルク	예카테린부르크	叶卡捷琳堡
+city.omsk	Омск	Omsk	Omsk	Omsk	Omsk	Omsk	Omsk	Omsk	Omsk	Омськ	Omsk	Omsk	オムスク	옴스크	鄂木斯克
+city.novosibirsk	Новосибирск	Novosibirsk	Novosibirsk	Novosibirsk	Nowosibirsk	Novosibirsk	Novosibirsk	Novosibirsk	Nowosybirsk	Новосибірськ	Novosibirsk	Novosibirsk	ノヴォシビルスク	노보시비르스크	新西伯利亚
+city.krasnoyarsk	Красноярск	Krasnoyarsk	Krasnoyarsk	Krasnoyarsk	Krasnojarsk	Krasnoïarsk	Krasnoyarsk	Krasnoyarsk	Krasnojarsk	Красноярськ	Krasnoyarsk	Krasnoyarsk	クラスノヤルスク	크라스노야르스크	克拉斯诺亚尔斯克
+city.irkutsk	Иркутск	Irkutsk	Irkutsk	Irkutsk	Irkutsk	Irkutsk	Irkutsk	Irkutsk	Irkuck	Іркутськ	Irkutsk	Irkutsk	イルクーツク	이르쿠츠크	伊尔库茨克
+city.yakutsk	Якутск	Yakutsk	Yakutsk	Yakutsk	Jakutsk	Iakoutsk	Yakutsk	Yakutsk	Jakuck	Якутськ	Yakutsk	Yakutsk	ヤクーツク	야쿠츠크	雅库茨克
+city.khabarovsk	Хабаровск	Khabarovsk	Jabárovsk	Khabarovsk	Chabarowsk	Khabarovsk	Khabarovsk	Khabarovsk	Chabarowsk	Хабаровськ	Khabarovsk	Khabarovsk	ハバロフスク	하바롭스크	哈巴罗夫斯克
+city.vladivostok	Владивосток	Vladivostok	Vladivostok	Vladivostok	Wladiwostok	Vladivostok	Vladivostok	Vladivostok	Władywostok	Владивосток	Vladivostok	Vladivostok	ウラジオストク	블라디보스토크	符拉迪沃斯托克
+city.magadan	Магадан	Magadan	Magadan	Magadan	Magadan	Magadan	Magadan	Magadan	Magadan	Магадан	Magadan	Magadan	マガダン	마가단	马加丹
+city.casablanca	Касабланка	Casablanca	Casablanca	Casablanca	Casablanca	Casablanca	Casablanca	Kazablanka	Casablanca	Касабланка	Casablanca	Casablanca	カサブランカ	카사블랑카	卡萨布兰卡
+city.algiers	Алжир	Algiers	Argel	Argel	Algier	Alger	Algeri	Cezayir	Algier	Алжир	Aljir	Algiers	アルジェ	알제	阿尔及尔
+city.tunis	Тунис	Tunis	Túnez	Túnis	Tunis	Tunis	Tunisi	Tunis	Tunis	Туніс	Tunis	Tunis	チュニス	튀니스	突尼斯
+city.tripoli	Триполи	Tripoli	Trípoli	Trípoli	Tripoli	Tripoli	Tripoli	Trablus	Trypolis	Триполі	Tripoli	Tripoli	トリポリ	트리폴리	的黎波里
+city.cairo	Каир	Cairo	El Cairo	Cairo	Kairo	Le Caire	Il Cairo	Kahire	Kair	Каїр	Kairo	Cairo	カイロ	카이로	开罗
+city.alexandria	Александрия	Alexandria	Alejandría	Alexandria	Alexandria	Alexandrie	Alessandria d'Egitto	İskenderiye	Aleksandria	Александрія	Iskandariyah	Alexandria	アレクサンドリア	알렉산드리아	亚历山大
+city.khartoum	Хартум	Khartoum	Jartum	Cartum	Khartum	Khartoum	Khartum	Hartum	Chartum	Хартум	Khartoum	Khartoum	ハルツーム	하르툼	喀土穆
+city.addis_ababa	Аддис-Абеба	Addis Ababa	Adís Abeba	Adis Abeba	Addis Abeba	Addis-Abeba	Addis Abeba	Addis Ababa	Addis Abeba	Аддис-Абеба	Addis Ababa	Addis Ababa	アディスアベバ	아디스아바바	亚的斯亚贝巴
+city.mogadishu	Могадишо	Mogadishu	Mogadiscio	Mogadíscio	Mogadischu	Mogadiscio	Mogadiscio	Mogadişu	Mogadiszu	Могадішо	Mogadishu	Mogadishu	モガディシュ	모가디슈	摩加迪沙
+city.nairobi	Найроби	Nairobi	Nairobi	Nairobi	Nairobi	Nairobi	Nairobi	Nairobi	Nairobi	Найробі	Nairobi	Nairobi	ナイロビ	나이로비	内罗毕
+city.kampala	Кампала	Kampala	Kampala	Kampala	Kampala	Kampala	Kampala	Kampala	Kampala	Кампала	Kampala	Kampala	カンパラ	캄팔라	坎帕拉
+city.dar_es_salaam	Дар-эс-Салам	Dar es Salaam	Dar es Salaam	Dar es Salaam	Dar es Salaam	Dar es Salam	Dar es Salaam	Darüsselam	Dar es Salaam	Дар-ес-Салам	Dar es Salaam	Dar es Salaam	ダルエスサラーム	다르에스살람	达累斯萨拉姆
+city.dakar	Дакар	Dakar	Dakar	Dacar	Dakar	Dakar	Dakar	Dakar	Dakar	Дакар	Dakar	Dakar	ダカール	다카르	达喀尔
+city.bamako	Бамако	Bamako	Bamako	Bamako	Bamako	Bamako	Bamako	Bamako	Bamako	Бамако	Bamako	Bamako	バマコ	바마코	巴马科
+city.abidjan	Абиджан	Abidjan	Abiyán	Abidjã	Abidjan	Abidjan	Abidjan	Abidjan	Abidżan	Абіджан	Abidjan	Abidjan	アビジャン	아비장	阿比让
+city.accra	Аккра	Accra	Acra	Acra	Accra	Accra	Accra	Accra	Akra	Аккра	Accra	Accra	アクラ	아크라	阿克拉
+city.lagos	Лагос	Lagos	Lagos	Lagos	Lagos	Lagos	Lagos	Lagos	Lagos	Лагос	Lagos	Lagos	ラゴス	라고스	拉各斯
+city.abuja	Абуджа	Abuja	Abuja	Abuja	Abuja	Abuja	Abuja	Abuja	Abudża	Абуджа	Abuja	Abuja	アブジャ	아부자	阿布贾
+city.ndjamena	Нджамена	N'Djamena	Yamena	N'Djamena	N'Djamena	N'Djaména	N'Djamena	N'Djamena	Ndżamena	Нджамена	N'Djamena	N'Djamena	ンジャメナ	은자메나	恩贾梅纳
+city.douala	Дуала	Douala	Douala	Duala	Douala	Douala	Douala	Douala	Duala	Дуала	Douala	Douala	ドゥアラ	두알라	杜阿拉
+city.kinshasa	Киншаса	Kinshasa	Kinsasa	Kinshasa	Kinshasa	Kinshasa	Kinshasa	Kinşasa	Kinszasa	Кіншаса	Kinshasa	Kinshasa	キンシャサ	킨샤사	金沙萨
+city.luanda	Луанда	Luanda	Luanda	Luanda	Luanda	Luanda	Luanda	Luanda	Luanda	Луанда	Luanda	Luanda	ルアンダ	루안다	罗安达
+city.lusaka	Лусака	Lusaka	Lusaka	Lusaka	Lusaka	Lusaka	Lusaka	Lusaka	Lusaka	Лусака	Lusaka	Lusaka	ルサカ	루사카	卢萨卡
+city.harare	Хараре	Harare	Harare	Harare	Harare	Harare	Harare	Harare	Harare	Хараре	Harare	Harare	ハラレ	하라레	哈拉雷
+city.windhoek	Виндхук	Windhoek	Windhoek	Windhoek	Windhoek	Windhoek	Windhoek	Windhoek	Windhoek	Віндгук	Windhoek	Windhoek	ウィントフック	빈트후크	温得和克
+city.johannesburg	Йоханнесбург	Johannesburg	Johannesburgo	Joanesburgo	Johannesburg	Johannesburg	Johannesburg	Johannesburg	Johannesburg	Йоганнесбург	Johannesburg	Johannesburg	ヨハネスブルグ	요하네스버그	约翰内斯堡
+city.maputo	Мапуту	Maputo	Maputo	Maputo	Maputo	Maputo	Maputo	Maputo	Maputo	Мапуту	Maputo	Maputo	マプト	마푸투	马普托
+city.durban	Дурбан	Durban	Durban	Durban	Durban	Durban	Durban	Durban	Durban	Дурбан	Durban	Durban	ダーバン	더반	德班
+city.cape_town	Кейптаун	Cape Town	Ciudad del Cabo	Cidade do Cabo	Kapstadt	Le Cap	Città del Capo	Cape Town	Kapsztad	Кейптаун	Cape Town	Cape Town	ケープタウン	케이프타운	开普敦
+city.antananarivo	Антананариву	Antananarivo	Antananarivo	Antananarivo	Antananarivo	Antananarivo	Antananarivo	Antananarivo	Antananarivo	Антананаріву	Antananarivo	Antananarivo	アンタナナリボ	안타나나리보	塔那那利佛
+city.anchorage	Анкоридж	Anchorage	Anchorage	Anchorage	Anchorage	Anchorage	Anchorage	Anchorage	Anchorage	Анкоридж	Anchorage	Anchorage	アンカレッジ	앵커리지	安克雷奇
+city.vancouver	Ванкувер	Vancouver	Vancouver	Vancouver	Vancouver	Vancouver	Vancouver	Vancouver	Vancouver	Ванкувер	Vancouver	Vancouver	バンクーバー	밴쿠버	温哥华
+city.seattle	Сиэтл	Seattle	Seattle	Seattle	Seattle	Seattle	Seattle	Seattle	Seattle	Сіетл	Seattle	Seattle	シアトル	시애틀	西雅图
+city.calgary	Калгари	Calgary	Calgary	Calgary	Calgary	Calgary	Calgary	Calgary	Calgary	Калгарі	Calgary	Calgary	カルガリー	캘거리	卡尔加里
+city.winnipeg	Виннипег	Winnipeg	Winnipeg	Winnipeg	Winnipeg	Winnipeg	Winnipeg	Winnipeg	Winnipeg	Вінніпег	Winnipeg	Winnipeg	ウィニペグ	위니펙	温尼伯
+city.toronto	Торонто	Toronto	Toronto	Toronto	Toronto	Toronto	Toronto	Toronto	Toronto	Торонто	Toronto	Toronto	トロント	토론토	多伦多
+city.montreal	Монреаль	Montreal	Montreal	Montreal	Montreal	Montréal	Montreal	Montreal	Montreal	Монреаль	Montreal	Montreal	モントリオール	몬트리올	蒙特利尔
+city.halifax	Галифакс	Halifax	Halifax	Halifax	Halifax	Halifax	Halifax	Halifax	Halifax	Галіфакс	Halifax	Halifax	ハリファックス	핼리팩스	哈利法克斯
+city.nuuk	Нуук	Nuuk	Nuuk	Nuuk	Nuuk	Nuuk	Nuuk	Nuuk	Nuuk	Нуук	Nuuk	Nuuk	ヌーク	누크	努克
+city.san_francisco	Сан-Франциско	San Francisco	San Francisco	São Francisco	San Francisco	San Francisco	San Francisco	San Francisco	San Francisco	Сан-Франциско	San Francisco	San Francisco	サンフランシスコ	샌프란시스코	旧金山
+city.los_angeles	Лос-Анджелес	Los Angeles	Los Ángeles	Los Angeles	Los Angeles	Los Angeles	Los Angeles	Los Angeles	Los Angeles	Лос-Анджелес	Los Angeles	Los Angeles	ロサンゼルス	로스앤젤레스	洛杉矶
+city.salt_lake	Солт-Лейк-Сити	Salt Lake City	Salt Lake City	Salt Lake City	Salt Lake City	Salt Lake City	Salt Lake City	Salt Lake City	Salt Lake City	Солт-Лейк-Сіті	Salt Lake City	Salt Lake City	ソルトレイクシティ	솔트레이크시티	盐湖城
+city.phoenix	Финикс	Phoenix	Phoenix	Phoenix	Phoenix	Phoenix	Phoenix	Phoenix	Phoenix	Фінікс	Phoenix	Phoenix	フェニックス	피닉스	菲尼克斯
+city.denver	Денвер	Denver	Denver	Denver	Denver	Denver	Denver	Denver	Denver	Денвер	Denver	Denver	デンバー	덴버	丹佛
+city.dallas	Даллас	Dallas	Dallas	Dallas	Dallas	Dallas	Dallas	Dallas	Dallas	Даллас	Dallas	Dallas	ダラス	댈러스	达拉斯
+city.houston	Хьюстон	Houston	Houston	Houston	Houston	Houston	Houston	Houston	Houston	Г'юстон	Houston	Houston	ヒューストン	휴스턴	休斯敦
+city.kansas_city	Канзас-Сити	Kansas City	Kansas City	Kansas City	Kansas City	Kansas City	Kansas City	Kansas City	Kansas City	Канзас-Сіті	Kansas City	Kansas City	カンザスシティ	캔자스시티	堪萨斯城
+city.minneapolis	Миннеаполис	Minneapolis	Minneapolis	Minneapolis	Minneapolis	Minneapolis	Minneapolis	Minneapolis	Minneapolis	Міннеаполіс	Minneapolis	Minneapolis	ミネアポリス	미니애폴리스	明尼阿波利斯
+city.chicago	Чикаго	Chicago	Chicago	Chicago	Chicago	Chicago	Chicago	Chicago	Chicago	Чикаго	Chicago	Chicago	シカゴ	시카고	芝加哥
+city.new_orleans	Новый Орлеан	New Orleans	Nueva Orleans	Nova Orleans	New Orleans	La Nouvelle-Orléans	New Orleans	New Orleans	Nowy Orlean	Новий Орлеан	New Orleans	New Orleans	ニューオーリンズ	뉴올리언스	新奥尔良
+city.atlanta	Атланта	Atlanta	Atlanta	Atlanta	Atlanta	Atlanta	Atlanta	Atlanta	Atlanta	Атланта	Atlanta	Atlanta	アトランタ	애틀랜타	亚特兰大
+city.miami	Майами	Miami	Miami	Miami	Miami	Miami	Miami	Miami	Miami	Маямі	Miami	Miami	マイアミ	마이애미	迈阿密
+city.washington	Вашингтон	Washington	Washington	Washington	Washington	Washington	Washington	Vaşington	Waszyngton	Вашингтон	Washington	Washington	ワシントン	워싱턴	华盛顿
+city.new_york	Нью-Йорк	New York	Nueva York	Nova York	New York	New York	New York	New York	Nowy Jork	Нью-Йорк	New York	New York	ニューヨーク	뉴욕	纽约
+city.boston	Бостон	Boston	Boston	Boston	Boston	Boston	Boston	Boston	Boston	Бостон	Boston	Boston	ボストン	보스턴	波士顿
+city.havana	Гавана	Havana	La Habana	Havana	Havanna	La Havane	L'Avana	Havana	Hawana	Гавана	Havana	Havana	ハバナ	아바나	哈瓦那
+city.monterrey	Монтеррей	Monterrey	Monterrey	Monterrey	Monterrey	Monterrey	Monterrey	Monterrey	Monterrey	Монтеррей	Monterrey	Monterrey	モンテレイ	몬테레이	蒙特雷
+city.guadalajara	Гвадалахара	Guadalajara	Guadalajara	Guadalajara	Guadalajara	Guadalajara	Guadalajara	Guadalajara	Guadalajara	Гвадалахара	Guadalajara	Guadalajara	グアダラハラ	과달라하라	瓜达拉哈拉
+city.mexico_city	Мехико	Mexico City	Ciudad de México	Cidade do México	Mexiko-Stadt	Mexico	Città del Messico	Meksiko	Meksyk	Мехіко	Kota Meksiko	Thành phố México	メキシコシティ	멕시코시티	墨西哥城
+city.guatemala	Гватемала	Guatemala City	Ciudad de Guatemala	Cidade da Guatemala	Guatemala-Stadt	Guatemala	Città del Guatemala	Guatemala	Gwatemala	Гватемала	Guatemala City	Guatemala City	グアテマラシティ	과테말라시티	危地马拉城
+city.panama	Панама	Panama City	Ciudad de Panamá	Cidade do Panamá	Panama-Stadt	Panama	Panama	Panama	Panama	Панама	Panama City	Panama City	パナマシティ	파나마시티	巴拿马城
+city.bogota	Богота	Bogotá	Bogotá	Bogotá	Bogotá	Bogotá	Bogotá	Bogotá	Bogotá	Богота	Bogotá	Bogotá	ボゴタ	보고타	波哥大
+city.caracas	Каракас	Caracas	Caracas	Caracas	Caracas	Caracas	Caracas	Caracas	Caracas	Каракас	Caracas	Caracas	カラカス	카라카스	加拉加斯
+city.quito	Кито	Quito	Quito	Quito	Quito	Quito	Quito	Quito	Quito	Кіто	Quito	Quito	キト	키토	基多
+city.lima	Лима	Lima	Lima	Lima	Lima	Lima	Lima	Lima	Lima	Ліма	Lima	Lima	リマ	리마	利马
+city.la_paz	Ла-Пас	La Paz	La Paz	La Paz	La Paz	La Paz	La Paz	La Paz	La Paz	Ла-Пас	La Paz	La Paz	ラパス	라파스	拉巴斯
+city.santiago	Сантьяго	Santiago	Santiago de Chile	Santiago do Chile	Santiago de Chile	Santiago du Chili	Santiago del Cile	Santiago	Santiago de Chile	Сантьяго	Santiago	Santiago	サンティアゴ	산티아고	圣地亚哥
+city.cordoba	Кордова	Córdoba	Córdoba	Córdoba	Córdoba	Córdoba	Córdoba	Córdoba	Córdoba	Кордова	Córdoba	Córdoba	コルドバ	코르도바	科尔多瓦
+city.buenos_aires	Буэнос-Айрес	Buenos Aires	Buenos Aires	Buenos Aires	Buenos Aires	Buenos Aires	Buenos Aires	Buenos Aires	Buenos Aires	Буенос-Айрес	Buenos Aires	Buenos Aires	ブエノスアイレス	부에노스아이레스	布宜诺斯艾利斯
+city.montevideo	Монтевидео	Montevideo	Montevideo	Montevidéu	Montevideo	Montevideo	Montevideo	Montevideo	Montevideo	Монтевідео	Montevideo	Montevideo	モンテビデオ	몬테비데오	蒙得维的亚
+city.asuncion	Асунсьон	Asunción	Asunción	Assunção	Asunción	Asunción	Asunción	Asunción	Asunción	Асунсьйон	Asunción	Asunción	アスンシオン	아순시온	亚松森
+city.porto_alegre	Порту-Алегри	Porto Alegre	Porto Alegre	Porto Alegre	Porto Alegre	Porto Alegre	Porto Alegre	Porto Alegre	Porto Alegre	Порту-Алегрі	Porto Alegre	Porto Alegre	ポルト・アレグレ	포르투알레그리	阿雷格里港
+city.sao_paulo	Сан-Паулу	São Paulo	São Paulo	São Paulo	São Paulo	São Paulo	São Paulo	São Paulo	São Paulo	Сан-Паулу	São Paulo	São Paulo	サンパウロ	상파울루	圣保罗
+city.rio	Рио-де-Жанейро	Rio de Janeiro	Río de Janeiro	Rio de Janeiro	Rio de Janeiro	Rio de Janeiro	Rio de Janeiro	Rio de Janeiro	Rio de Janeiro	Ріо-де-Жанейро	Rio de Janeiro	Rio de Janeiro	リオデジャネイロ	리우데자네이루	里约热内卢
+city.brasilia	Бразилиа	Brasília	Brasilia	Brasília	Brasília	Brasília	Brasília	Brasilia	Brasília	Бразиліа	Brasília	Brasília	ブラジリア	브라질리아	巴西利亚
+city.salvador	Салвадор	Salvador	Salvador	Salvador	Salvador	Salvador	Salvador	Salvador	Salvador	Салвадор	Salvador	Salvador	サルヴァドール	사우바도르	萨尔瓦多
+city.recife	Ресифи	Recife	Recife	Recife	Recife	Recife	Recife	Recife	Recife	Ресіфі	Recife	Recife	レシフェ	헤시피	累西腓
+city.fortaleza	Форталеза	Fortaleza	Fortaleza	Fortaleza	Fortaleza	Fortaleza	Fortaleza	Fortaleza	Fortaleza	Форталеза	Fortaleza	Fortaleza	フォルタレザ	포르탈레자	福塔雷萨
+city.belem	Белен	Belém	Belém	Belém	Belém	Belém	Belém	Belém	Belém	Белен	Belém	Belém	ベレン	벨렝	贝伦
+city.manaus	Манаус	Manaus	Manaus	Manaus	Manaus	Manaus	Manaus	Manaus	Manaus	Манаус	Manaus	Manaus	マナウス	마나우스	马瑙斯
+city.punta_arenas	Пунта-Аренас	Punta Arenas	Punta Arenas	Punta Arenas	Punta Arenas	Punta Arenas	Punta Arenas	Punta Arenas	Punta Arenas	Пунта-Аренас	Punta Arenas	Punta Arenas	プンタ・アレナス	푼타아레나스	蓬塔阿雷纳斯
+city.perth	Перт	Perth	Perth	Perth	Perth	Perth	Perth	Perth	Perth	Перт	Perth	Perth	パース	퍼스	珀斯
+city.adelaide	Аделаида	Adelaide	Adelaida	Adelaide	Adelaide	Adelaide	Adelaide	Adelaide	Adelajda	Аделаїда	Adelaide	Adelaide	アデレード	애들레이드	阿德莱德
+city.melbourne	Мельбурн	Melbourne	Melbourne	Melbourne	Melbourne	Melbourne	Melbourne	Melbourne	Melbourne	Мельбурн	Melbourne	Melbourne	メルボルン	멜버른	墨尔本
+city.sydney	Сидней	Sydney	Sídney	Sydney	Sydney	Sydney	Sydney	Sydney	Sydney	Сідней	Sydney	Sydney	シドニー	시드니	悉尼
+city.brisbane	Брисбен	Brisbane	Brisbane	Brisbane	Brisbane	Brisbane	Brisbane	Brisbane	Brisbane	Брисбен	Brisbane	Brisbane	ブリスベン	브리즈번	布里斯班
+city.cairns	Кэрнс	Cairns	Cairns	Cairns	Cairns	Cairns	Cairns	Cairns	Cairns	Кернс	Cairns	Cairns	ケアンズ	케언스	凯恩斯
+city.darwin	Дарвин	Darwin	Darwin	Darwin	Darwin	Darwin	Darwin	Darwin	Darwin	Дарвін	Darwin	Darwin	ダーウィン	다윈	达尔文
+city.alice_springs	Алис-Спрингс	Alice Springs	Alice Springs	Alice Springs	Alice Springs	Alice Springs	Alice Springs	Alice Springs	Alice Springs	Аліс-Спрінгс	Alice Springs	Alice Springs	アリススプリングス	앨리스스프링스	爱丽斯泉
+city.port_moresby	Порт-Морсби	Port Moresby	Port Moresby	Port Moresby	Port Moresby	Port Moresby	Port Moresby	Port Moresby	Port Moresby	Порт-Морсбі	Port Moresby	Port Moresby	ポートモレスビー	포트모르즈비	莫尔兹比港
+city.auckland	Окленд	Auckland	Auckland	Auckland	Auckland	Auckland	Auckland	Auckland	Auckland	Окленд	Auckland	Auckland	オークランド	오클랜드	奥克兰
+city.wellington	Веллингтон	Wellington	Wellington	Wellington	Wellington	Wellington	Wellington	Wellington	Wellington	Веллінгтон	Wellington	Wellington	ウェリントン	웰링턴	惠灵顿
+city.christchurch	Крайстчерч	Christchurch	Christchurch	Christchurch	Christchurch	Christchurch	Christchurch	Christchurch	Christchurch	Крайстчерч	Christchurch	Christchurch	クライストチャーチ	크라이스트처치	基督城
+region.europe	Европа	Europe	Europa	Europa	Europa	Europe	Europa	Avrupa	Europa	Європа	Eropa	Châu Âu	ヨーロッパ	유럽	欧洲
+region.asia	Азия	Asia	Asia	Ásia	Asien	Asie	Asia	Asya	Azja	Азія	Asia	Châu Á	アジア	아시아	亚洲
+region.africa	Африка	Africa	África	África	Afrika	Afrique	Africa	Afrika	Afryka	Африка	Afrika	Châu Phi	アフリカ	아프리카	非洲
+region.south_america	Южная Америка	South America	Sudamérica	América do Sul	Südamerika	Amérique du Sud	Sud America	Güney Amerika	Ameryka Południowa	Південна Америка	Amerika Selatan	Nam Mỹ	南アメリカ	남아메리카	南美洲
+region.oceania	Океания	Oceania	Oceanía	Oceania	Ozeanien	Océanie	Oceania	Okyanusya	Oceania	Океанія	Oseania	Châu Đại Dương	オセアニア	오세아니아	大洋洲
+region.north_america	Северная Америка	North America	Norteamérica	América do Norte	Nordamerika	Amérique du Nord	Nord America	Kuzey Amerika	Ameryka Północna	Північна Америка	Amerika Utara	Bắc Mỹ	北アメリカ	북아메리카	北美洲
+chapter.europe	Глава 1. Европа	Chapter 1. Europe	Capítulo 1. Europa	Capítulo 1. Europa	Kapitel 1. Europa	Chapitre 1. Europe	Capitolo 1. Europa	Bölüm 1. Avrupa	Rozdział 1. Europa	Розділ 1. Європа	Bab 1. Eropa	Chương 1. Châu Âu	第1章 ヨーロッパ	1장. 유럽	第1章 欧洲
+chapter.asia	Глава 2. Россия и Азия	Chapter 2. Russia and Asia	Capítulo 2. Rusia y Asia	Capítulo 2. Rússia e Ásia	Kapitel 2. Russland und Asien	Chapitre 2. Russie et Asie	Capitolo 2. Russia e Asia	Bölüm 2. Rusya ve Asya	Rozdział 2. Rosja i Azja	Розділ 2. Росія та Азія	Bab 2. Rusia dan Asia	Chương 2. Nga và châu Á	第2章 ロシアとアジア	2장. 러시아와 아시아	第2章 俄罗斯与亚洲
+chapter.africa	Глава 3. Африка	Chapter 3. Africa	Capítulo 3. África	Capítulo 3. África	Kapitel 3. Afrika	Chapitre 3. Afrique	Capitolo 3. Africa	Bölüm 3. Afrika	Rozdział 3. Afryka	Розділ 3. Африка	Bab 3. Afrika	Chương 3. Châu Phi	第3章 アフリカ	3장. 아프리카	第3章 非洲
+chapter.south_america	Глава 4. Южная Америка	Chapter 4. South America	Capítulo 4. Sudamérica	Capítulo 4. América do Sul	Kapitel 4. Südamerika	Chapitre 4. Amérique du Sud	Capitolo 4. Sud America	Bölüm 4. Güney Amerika	Rozdział 4. Ameryka Południowa	Розділ 4. Південна Америка	Bab 4. Amerika Selatan	Chương 4. Nam Mỹ	第4章 南アメリカ	4장. 남아메리카	第4章 南美洲
+chapter.oceania	Глава 5. Океания	Chapter 5. Oceania	Capítulo 5. Oceanía	Capítulo 5. Oceania	Kapitel 5. Ozeanien	Chapitre 5. Océanie	Capitolo 5. Oceania	Bölüm 5. Okyanusya	Rozdział 5. Oceania	Розділ 5. Океанія	Bab 5. Oseania	Chương 5. Châu Đại Dương	第5章 オセアニア	5장. 오세아니아	第5章 大洋洲
+chapter.north_america	Глава 6. Северная Америка	Chapter 6. North America	Capítulo 6. Norteamérica	Capítulo 6. América do Norte	Kapitel 6. Nordamerika	Chapitre 6. Amérique du Nord	Capitolo 6. Nord America	Bölüm 6. Kuzey Amerika	Rozdział 6. Ameryka Północna	Розділ 6. Північна Америка	Bab 6. Amerika Utara	Chương 6. Bắc Mỹ	第6章 北アメリカ	6장. 북아메리카	第6章 北美洲
+chapter_reward.europe	старт игры: вагоны, маршруты, толчок	game start: wagons, routes, start-up fuel	inicio del juego: vagones, rutas, arranque	início do jogo: vagões, rotas, arranque	Spielstart: Waggons, Routen, Anfahrschub	début du jeu : wagons, itinéraires, démarrage	inizio del gioco: vagoni, percorsi, avvio	oyun başlangıcı: vagonlar, rotalar, kalkış yakıtı	start gry: wagony, trasy, rozruch	старт гри: вагони, маршрути, поштовх	awal permainan: gerbong, rute, dorongan awal	bắt đầu: toa, tuyến, nhiên liệu khởi hành	ゲーム開始：貨車、ルート、発車燃料	게임 시작: 화차, 노선, 출발 연료	开局：车厢、路线、起步燃料
+chapter_reward.asia	широкие пути (скоро)	broad gauge (soon)	vía ancha (pronto)	bitola larga (em breve)	Breitspur (bald)	voie large (bientôt)	scartamento largo (presto)	geniş hat (yakında)	szeroki tor (wkrótce)	широка колія (незабаром)	rel lebar (segera)	đường ray khổ rộng (sắp có)	広軌（近日）	광궤 (곧)	宽轨（即将推出）
+chapter_reward.africa	ценные и срочные грузы (скоро)	valuable and urgent cargo (soon)	carga valiosa y urgente (pronto)	cargas valiosas e urgentes (em breve)	wertvolle und eilige Fracht (bald)	marchandises précieuses et urgentes (bientôt)	merci preziose e urgenti (presto)	değerli ve acil yükler (yakında)	cenne i pilne ładunki (wkrótce)	цінні та термінові вантажі (незабаром)	muatan berharga dan mendesak (segera)	hàng quý và hàng gấp (sắp có)	貴重・急ぎの貨物（近日）	귀중·긴급 화물 (곧)	贵重与加急货物（即将推出）
+chapter_reward.south_america	телепорт (скоро)	teleport (soon)	teletransporte (pronto)	teletransporte (em breve)	Teleport (bald)	téléporteur (bientôt)	teletrasporto (presto)	ışınlanma (yakında)	teleport (wkrótce)	телепорт (незабаром)	teleportasi (segera)	dịch chuyển tức thời (sắp có)	テレポート（近日）	순간이동 (곧)	传送（即将推出）
+chapter_reward.oceania	подводный путь в Америку (скоро)	undersea line to America (soon)	línea submarina a América (pronto)	linha submarina para a América (em breve)	Unterwasserstrecke nach Amerika (bald)	ligne sous-marine vers l’Amérique (bientôt)	linea sottomarina per l’America (presto)	Amerika’ya denizaltı hattı (yakında)	podmorska linia do Ameryki (wkrótce)	підводна колія до Америки (незабаром)	jalur bawah laut ke Amerika (segera)	tuyến dưới biển sang châu Mỹ (sắp có)	アメリカへの海底線（近日）	아메리카행 해저 노선 (곧)	通往美洲的海底线路（即将推出）
+chapter_reward.north_america	финал: Бостон	finale: Boston	final: Boston	final: Boston	Finale: Boston	finale : Boston	finale: Boston	final: Boston	finał: Boston	фінал: Бостон	final: Boston	chặng cuối: Boston	フィナーレ：ボストン	피날레: 보스턴	终章：波士顿
+train.train_standard	Стандарт	Standard	Estándar	Padrão	Standard	Standard	Standard	Standart	Standard	Стандарт	Standar	Tiêu chuẩn	スタンダード	스탠다드	标准型
+train.train_express	Экспресс	Express	Exprés	Expresso	Express	Express	Espresso	Ekspres	Ekspres	Експрес	Ekspres	Tốc hành	エクスプレス	익스프레스	特快
+train.train_maglev	Маглев	Maglev	Maglev	Maglev	Magnetschwebebahn	Maglev	Maglev	Maglev	Maglev	Маглев	Maglev	Tàu đệm từ	リニア	자기부상열차	磁悬浮
+wagon.cargo	Грузовой	Freight car	Vagón de carga	Vagão de carga	Güterwagen	Wagon de marchandises	Vagone merci	Yük vagonu	Wagon towarowy	Вантажний	Gerbong barang	Toa hàng	貨車	화물차	货车
+wagon.fuel	Топливный вагон	Fuel car	Vagón de combustible	Vagão de combustível	Tankwagen	Wagon-citerne	Vagone cisterna	Yakıt vagonu	Wagon z paliwem	Паливний вагон	Gerbong bahan bakar	Toa nhiên liệu	燃料車	연료차	燃料车
+wagon.engine	Вагон-двигатель	Booster engine	Vagón motor	Vagão-motor	Zusatzlok	Wagon moteur	Vagone motore	Motor vagonu	Wagon z silnikiem	Вагон-двигун	Gerbong mesin	Toa động cơ	動力車	동력차	动力车
+box.box_common	Обычный бокс	Common box	Caja común	Caixa comum	Gewöhnliche Kiste	Boîte commune	Scatola comune	Sıradan kutu	Zwykła skrzynka	Звичайний бокс	Kotak biasa	Hộp thường	ノーマルボックス	일반 상자	普通箱
+box.box_rare	Редкий бокс	Rare box	Caja rara	Caixa rara	Seltene Kiste	Boîte rare	Scatola rara	Nadir kutu	Rzadka skrzynka	Рідкісний бокс	Kotak langka	Hộp hiếm	レアボックス	희귀 상자	稀有箱
+box.box_epic	Эпический бокс	Epic box	Caja épica	Caixa épica	Epische Kiste	Boîte épique	Scatola epica	Destansı kutu	Epicka skrzynka	Епічний бокс	Kotak epik	Hộp sử thi	エピックボックス	에픽 상자	史诗箱
+achievement.region_1	Новый регион	New region	Nueva región	Nova região	Neue Region	Nouvelle région	Nuova regione	Yeni bölge	Nowy region	Новий регіон	Wilayah baru	Vùng mới	新しい地域	새 지역	新地区
+achievement.region_3	Три региона	Three regions	Tres regiones	Três regiões	Drei Regionen	Trois régions	Tre regioni	Üç bölge	Trzy regiony	Три регіони	Tiga wilayah	Ba vùng	3つの地域	세 지역	三个地区
+achievement.lines_10	10 линий	10 lines	10 líneas	10 linhas	10 Strecken	10 lignes	10 linee	10 hat	10 linii	10 ліній	10 jalur	10 tuyến	10路線	노선 10개	10条线路
+achievement.delivered_10	10 вагонов доставлено	10 wagons delivered	10 vagones entregados	10 vagões entregues	10 Waggons geliefert	10 wagons livrés	10 vagoni consegnati	10 vagon teslim edildi	10 wagonów dostarczonych	10 вагонів доставлено	10 gerbong terkirim	Đã giao 10 toa	貨車10両を配達	화차 10대 배송	已送达10节车厢
+achievement.delivered_100	100 вагонов доставлено	100 wagons delivered	100 vagones entregados	100 vagões entregues	100 Waggons geliefert	100 wagons livrés	100 vagoni consegnati	100 vagon teslim edildi	100 wagonów dostarczonych	100 вагонів доставлено	100 gerbong terkirim	Đã giao 100 toa	貨車100両を配達	화차 100대 배송	已送达100节车厢
+achievement.assembled_1	Первый собранный поезд	First train built	Primer tren montado	Primeiro trem montado	Erster gebauter Zug	Premier train assemblé	Primo treno assemblato	İlk monte edilen tren	Pierwszy złożony pociąg	Перший зібраний потяг	Kereta rakitan pertama	Đoàn tàu lắp ráp đầu tiên	初めての組み立て列車	첫 조립 열차	第一列组装列车
+achievement.km_1000	1000 км	1,000 km	1000 km	1000 km	1000 km	1 000 km	1000 km	1000 km	1000 km	1000 км	1000 km	1000 km	1000 km	1000km	1000公里
+achievement.km_10000	10 000 км	10,000 km	10 000 km	10.000 km	10.000 km	10 000 km	10.000 km	10.000 km	10 000 km	10 000 км	10.000 km	10.000 km	10000 km	10000km	10000公里
+achievement.quest_1	Первое задание	First task	Primera misión	Primeira missão	Erster Auftrag	Première mission	Prima missione	İlk görev	Pierwsze zadanie	Перше завдання	Tugas pertama	Nhiệm vụ đầu tiên	初めての依頼	첫 임무	第一个任务
+biome.winter	Зима	Winter	Invierno	Inverno	Winter	Hiver	Inverno	Kış	Zima	Зима	Musim dingin	Mùa đông	冬	겨울	冬季
+biome.forest	Лес	Forest	Bosque	Floresta	Wald	Forêt	Foresta	Orman	Las	Ліс	Hutan	Rừng	森	숲	森林
+biome.desert	Пустыня	Desert	Desierto	Deserto	Wüste	Désert	Deserto	Çöl	Pustynia	Пустеля	Gurun	Sa mạc	砂漠	사막	沙漠
+biome.steppe	Степь и горы	Steppe and mountains	Estepa y montañas	Estepe e montanhas	Steppe und Berge	Steppe et montagnes	Steppa e montagne	Bozkır ve dağlar	Step i góry	Степ і гори	Stepa dan pegunungan	Thảo nguyên và núi	草原と山	초원과 산	草原与山脉
+biome.tropics	Тропики	Tropics	Trópico	Trópicos	Tropen	Tropiques	Tropici	Tropikler	Tropiki	Тропіки	Tropis	Nhiệt đới	熱帯	열대	热带
+metro_tier.mega	мегаполис	megacity	megaciudad	megalópole	Megastadt	mégapole	megalopoli	megakent	megamiasto	мегаполіс	megapolitan	siêu đô thị	メガシティ	메가시티	特大城市
+metro_tier.big	крупный город	big city	gran ciudad	cidade grande	Großstadt	grande ville	grande città	büyük şehir	duże miasto	велике місто	kota besar	thành phố lớn	大都市	대도시	大城市

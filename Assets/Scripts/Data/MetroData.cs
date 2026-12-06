@@ -9,6 +9,8 @@ namespace TrainManager.Data
     {
         public string tierId;
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «metro_tier.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("metro_tier." + tierId, displayName);
         [UnityEngine.Min(1)] public int maxBranches = 4;
         [UnityEngine.Min(1)] public int maxStationsPerBranch = 7;
         [UnityEngine.Min(0f)] public float incomeMultiplier = 1f;

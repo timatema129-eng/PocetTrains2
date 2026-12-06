@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Map;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -78,7 +79,7 @@ namespace TrainManager.UI
         {
             root.Network.TryGetCustomColor(Line, out Color color);
             return $"{Line.lineId}|{root.Network.IsLineOwned(Line)}|{root.Network.GetTrackCount(Line)}|" +
-                   $"{ColorUtility.ToHtmlStringRGB(color)}|{root.Network.IsElectrified(Line)}|{root.State.unlockedRegionIds.Count}";
+                   $"{ColorUtility.ToHtmlStringRGB(color)}|{root.Network.IsElectrified(Line)}|{root.State.unlockedRegionIds.Count}|{Loc.Current}";
         }
 
         private void Rebuild()
@@ -97,21 +98,23 @@ namespace TrainManager.UI
 
             if (!owned)
             {
-                if (!root.Network.CanBuyLine(line, out string why) && why.StartsWith("нужен регион"))
-                    AddRow($"Сначала откройте регион: {why}");
+                CityData locked = !root.Network.IsCityAccessible(line.cityA) ? line.cityA
+                    : !root.Network.IsCityAccessible(line.cityB) ? line.cityB : null;
+                if (locked != null)
+                    AddRow(Loc.T("line.need_region", locked.region != null ? locked.region.Name : "?"));
                 else
-                    buyRow = AddRow("Дорога не куплена. Поезда по ней не ходят.",
-                        $"Купить {root.Network.GetLinePrice(line)}", () => root.Network.TryBuyLine(line));
+                    buyRow = AddRow(Loc.T("line.not_owned"),
+                        Loc.T("common.buy_price", root.Network.GetLinePrice(line)), () => root.Network.TryBuyLine(line));
             }
             else
             {
                 trackRow = AddRow("", TrackButtonText(line), () => root.Network.TryAddTrack(line));
-                colorRow = AddRow("", "Цвет", () => root.Network.CycleLineColor(line));
+                colorRow = AddRow("", Loc.T("line.color"), () => root.Network.CycleLineColor(line));
                 if (root.Network.IsElectrified(line))
-                    AddRow("<color=#ffe14a>Под током</color>: электропоезда здесь не тратят топливо");
+                    AddRow(Loc.T("line.electrified"));
                 else
-                    electricRow = AddRow("Провести электричество: электропоезда не будут тратить топливо",
-                        $"Ток {root.Network.GetElectrifyPrice(line)}", () => root.Network.TryElectrify(line));
+                    electricRow = AddRow(Loc.T("line.electrify_hint"),
+                        Loc.T("line.electrify", root.Network.GetElectrifyPrice(line)), () => root.Network.TryElectrify(line));
             }
 
             RefreshLive();
@@ -123,9 +126,9 @@ namespace TrainManager.UI
             bool owned = root.Network.IsLineOwned(line);
 
             if (infoRow != null)
-                infoRow.Set($"<b>{line.distance:0} км</b>" +
-                            (line.region != null ? $" · регион «{line.region.displayName}»" : "") +
-                            (owned ? " · <color=#7ee07e>куплена</color>" : " · <color=#b0b4bc>не куплена</color>"));
+                infoRow.Set(Loc.T("line.distance", line.distance) +
+                            (line.region != null ? " · " + Loc.T("line.region", line.region.Name) : "") +
+                            (owned ? " · <color=#7ee07e>" + Loc.T("line.owned") + "</color>" : " · <color=#b0b4bc>" + Loc.T("line.not_owned_short") + "</color>"));
 
             if (buyRow != null && buyRow.button != null)
                 buyRow.button.interactable = root.Network.CanBuyLine(line, out _);
@@ -135,14 +138,14 @@ namespace TrainManager.UI
                 int tracks = root.Network.GetTrackCount(line);
                 int busy = root.Trains.GetBusyTracks(line);
                 if (trackRow.label != null)
-                    trackRow.label.text = $"Путей <b>{tracks}</b> · сейчас занято {busy}";
+                    trackRow.label.text = Loc.T("line.tracks", tracks, busy);
                 if (trackRow.button != null) trackRow.button.interactable = root.Network.CanAddTrack(line, out _);
             }
 
             if (colorRow != null && colorRow.label != null)
             {
                 root.Network.TryGetCustomColor(line, out Color color);
-                colorRow.label.text = $"Цвет линии <color=#{ColorUtility.ToHtmlStringRGB(color)}>■■■</color>";
+                colorRow.label.text = Loc.T("line.color_row") + $" <color=#{ColorUtility.ToHtmlStringRGB(color)}>■■■</color>";
             }
 
             if (electricRow != null && electricRow.button != null)
@@ -151,8 +154,8 @@ namespace TrainManager.UI
 
         private string TrackButtonText(RailwayLineData line) =>
             root.Network.GetTrackCount(line) >= root.Database.maxTracksPerLine
-                ? "Путей макс."
-                : $"+путь {root.Network.GetTrackPrice(line)}";
+                ? Loc.T("line.tracks_max")
+                : Loc.T("line.add_track", root.Network.GetTrackPrice(line));
 
         private ListRow AddRow(string text, string buttonText = null, UnityEngine.Events.UnityAction onClick = null)
         {
@@ -163,6 +166,6 @@ namespace TrainManager.UI
             return row;
         }
 
-        private static string CityName(CityData city) => city != null ? city.displayName : "?";
+        private static string CityName(CityData city) => city != null ? city.Name : "?";
     }
 }

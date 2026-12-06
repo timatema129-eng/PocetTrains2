@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -117,7 +118,7 @@ namespace TrainManager.UI
             if (skipButton.gameObject.activeSelf != show) skipButton.gameObject.SetActive(show);
             if (!show) return;
             skipButton.interactable = root.Trains.CanSkipTrip(train, out _);
-            if (skipLabel != null) skipLabel.text = $"Прибыть сейчас {root.Trains.GetSkipPrice(train)} $";
+            if (skipLabel != null) skipLabel.text = Loc.T("trip.skip", root.Trains.GetSkipPrice(train));
         }
 
         private void OnEnable()
@@ -144,7 +145,7 @@ namespace TrainManager.UI
             UpdateSkipButton(train);
             if (train == null || stage == null)
             {
-                if (caption != null) caption.text = "Выбери поезд в пути";
+                if (caption != null) caption.text = Loc.T("trip.pick_train");
                 return;
             }
 
@@ -177,10 +178,10 @@ namespace TrainManager.UI
 
             if (caption != null)
             {
-                string state = train.state == TrainState.Stranded ? "<color=#ff6060>сломался на линии</color>"
-                    : moving ? $"→ {(next != null ? next.displayName : "?")}, участок {legT * 100f:0}%, вся поездка {root.Trains.GetTripProgress(train) * 100f:0}%"
-                    : "стоит на станции";
-                caption.text = $"«{root.Trains.GetDisplayName(train)}» {state} · {biome?.displayName}";
+                string state = train.state == TrainState.Stranded ? "<color=#ff6060>" + Loc.T("train_state.Stranded") + "</color>"
+                    : moving ? Loc.T("trip.progress", next != null ? next.Name : "?", legT * 100f, root.Trains.GetTripProgress(train) * 100f)
+                    : Loc.T("trip.at_station");
+                caption.text = $"{Loc.T("common.quoted", root.Trains.GetDisplayName(train))} {state} · {biome?.Name}";
             }
         }
 

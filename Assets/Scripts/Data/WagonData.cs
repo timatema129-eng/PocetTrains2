@@ -24,6 +24,8 @@ namespace TrainManager.Data
 
         [Header("Info")]
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «wagon.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("wagon." + wagonTypeId, displayName);
         public WagonKind kind = WagonKind.Cargo;
 
         [Header("Economy")]

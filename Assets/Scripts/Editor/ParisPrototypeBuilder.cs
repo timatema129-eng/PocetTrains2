@@ -12,6 +12,7 @@ using TrainManager.Data;
 using TrainManager.Map;
 using TrainManager.Trains;
 using TrainManager.UI;
+using TrainManager.Localization;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
 #endif
@@ -35,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 8;
-        public const string LayoutVersion = "UI 8 (06.12)";
+        public const int LayoutBuild = 9;
+        public const string LayoutVersion = "UI 9 (07.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -310,7 +311,7 @@ namespace TrainManager.EditorTools
             statusRect.anchorMax = new Vector2(1f, 1f);
             statusRect.pivot = new Vector2(0f, 0.5f);
             statusRect.offsetMin = new Vector2(24f, 4f);
-            statusRect.offsetMax = new Vector2(-720f, -4f);
+            statusRect.offsetMax = new Vector2(-900f, -4f);
             status.enableAutoSizing = true;
             status.fontSizeMin = 14f;
             status.fontSizeMax = 24f;
@@ -326,7 +327,7 @@ namespace TrainManager.EditorTools
             walletRect.anchorMin = new Vector2(1f, 0f);
             walletRect.anchorMax = new Vector2(1f, 1f);
             walletRect.pivot = new Vector2(1f, 0.5f);
-            walletRect.anchoredPosition = new Vector2(-24f, 0f);
+            walletRect.anchoredPosition = new Vector2(-210f, 0f);
             walletRect.sizeDelta = new Vector2(680f, 0f);
 
             // Номер версии сцены (мелко, по центру сверху): по нему видно, что сцена пересобрана после обновления
@@ -360,6 +361,9 @@ namespace TrainManager.EditorTools
             Button sendButton = CreateButton("SendButton", panelGo.transform, "Отправить", new Vector2(-570f, 0f));
             Button clearButton = CreateButton("ClearButton", panelGo.transform, "Сбросить", new Vector2(-290f, 0f));
             Button cancelButton = CreateButton("CancelButton", panelGo.transform, "Отмена", new Vector2(-10f, 0f));
+            Localize(sendButton, "route.send");
+            Localize(clearButton, "route.clear");
+            Localize(cancelButton, "common.cancel");
 
             RoutePlanner planner = panelGo.AddComponent<RoutePlanner>();
             planner.root = root;
@@ -391,14 +395,23 @@ namespace TrainManager.EditorTools
             LineWindow lineWindow = CreateLineWindow(canvasT, root);
             CreateBottomBar(canvasT, new[]
             {
-                ("Поезда", "btn_trains", trainList), ("Боксы", "btn_boxes", boxes), ("Магазин", "btn_shop", shop),
-                ("Задания", "btn_quests", quests), ("Вид сбоку", "btn_map", trip),
+                ("nav.trains", "btn_trains", trainList), ("nav.boxes", "btn_boxes", boxes), ("nav.shop", "btn_shop", shop),
+                ("nav.quests", "btn_quests", quests), ("nav.side_view", "btn_map", trip),
             });
+
+            // Язык: кнопка справа в верхней панели открывает окно со списком языков
+            GameObject languages = CreateLanguageWindow(canvasT);
+            Button languageButton = CreateSmallButton("LanguageButton", topBar.transform, "Язык", 26);
+            Localize(languageButton, "language.button");
+            languageButton.gameObject.AddComponent<PanelToggle>().target = languages;
+            Place((RectTransform)languageButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-16f, 0f), new Vector2(180f, 64f));
 
             // Реклама: окно-вопрос и летящий приз (последними — поверх всего)
             AdPrompt prompt = CreateAdPrompt(canvasT);
             window.prompt = prompt;
             Button prizeButton = CreateSmallButton("FlyingPrize", canvasT, "Приз!", 24);
+            Localize(prizeButton, "prize.button");
             ((RectTransform)prizeButton.transform).sizeDelta = new Vector2(140f, 64f);
             prizeButton.GetComponent<Image>().color = new Color(1f, 0.82f, 0.29f);
             FlyingPrize prize = canvasT.gameObject.AddComponent<FlyingPrize>();
@@ -753,6 +766,7 @@ namespace TrainManager.EditorTools
 
             // «Маршрут» и «Расширить склад»
             Button route = CreateSmallButton("RouteButton", go.transform, "Маршрут", 24);
+            Localize(route, "station.route");
             Place((RectTransform)route.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -138f), new Vector2(240f, 56f));
             Button expand = CreateSmallButton("ExpandButton", go.transform, "", 22);
             Place((RectTransform)expand.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -138f), new Vector2(340f, 56f));
@@ -852,6 +866,27 @@ namespace TrainManager.EditorTools
         /// <summary>
         /// Окно справа: заголовок с «×» и прокручиваемый список. Создаётся скрытым, открыто только одно (ExclusivePanel).
         /// </summary>
+        /// <summary>Постоянная надпись на языке игрока: вешает LocText с ключом из strings.txt на текст кнопки/заголовка.</summary>
+        private static void Localize(Component target, string key)
+        {
+            TMP_Text text = target as TMP_Text;
+            if (text == null) text = target.GetComponentInChildren<TMP_Text>(true);
+            if (text == null) return;
+            text.text = Loc.T(key);
+            text.gameObject.AddComponent<LocText>().key = key;
+        }
+
+        /// <summary>Окно выбора языка (кнопка «Язык» в верхней панели).</summary>
+        private static GameObject CreateLanguageWindow(Transform canvasT)
+        {
+            var (go, content, title) = CreateSidePanel(canvasT, "LanguageWindow", "Язык");
+            Localize(title, "language.title");
+            LanguageWindow window = go.AddComponent<LanguageWindow>();
+            window.listContainer = content;
+            window.rowTemplate = CreateRowIn(content);
+            return go;
+        }
+
         private static (GameObject go, RectTransform content, TMP_Text title) CreateSidePanel(Transform canvasT, string name, string titleText)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -911,7 +946,7 @@ namespace TrainManager.EditorTools
         /// <summary>Нижняя панель: большие кнопки, каждая открывает/закрывает своё окно.</summary>
         private const string ButtonIcons = "Assets/Art/UI/Buttons/";
 
-        private static void CreateBottomBar(Transform canvasT, (string label, string icon, GameObject panel)[] items)
+        private static void CreateBottomBar(Transform canvasT, (string key, string icon, GameObject panel)[] items)
         {
             Image bar = CreateImage("BottomBar", canvasT, PanelColor);
             Place(bar.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, BottomBarHeight));
@@ -923,9 +958,10 @@ namespace TrainManager.EditorTools
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
 
-            foreach ((string label, string icon, GameObject panel) in items)
+            foreach ((string key, string icon, GameObject panel) in items)
             {
-                Button b = CreateSmallButton("Nav_" + label, bar.transform, label, 30);
+                Button b = CreateSmallButton("Nav_" + key, bar.transform, Loc.T(key), 30);
+                Localize(b, key);
                 b.gameObject.AddComponent<PanelToggle>().target = panel;
 
                 // Значок слева на кнопке (картинки Артема), текст — правее значка
@@ -1047,7 +1083,8 @@ namespace TrainManager.EditorTools
         private static GameObject CreateTrainList(Transform canvasT, GameRoot root, TrainSelection selection,
             MapNavigator navigator, StationWindow stationWindow)
         {
-            var (go, content, _) = CreateSidePanel(canvasT, "TrainList", "Мои поезда");
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "TrainList", "Мои поезда");
+            Localize(panelTitle, "panel.trains");
             TrainListWindow list = go.AddComponent<TrainListWindow>();
             list.root = root;
             list.selection = selection;
@@ -1060,7 +1097,8 @@ namespace TrainManager.EditorTools
 
         private static GameObject CreateBoxWindow(Transform canvasT, GameRoot root)
         {
-            var (go, content, _) = CreateSidePanel(canvasT, "BoxWindow", "Боксы и сборка");
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "BoxWindow", "Боксы и сборка");
+            Localize(panelTitle, "panel.boxes");
             BoxWindow window = go.AddComponent<BoxWindow>();
             window.root = root;
             window.listContainer = content;
@@ -1070,7 +1108,8 @@ namespace TrainManager.EditorTools
 
         private static GameObject CreateShopWindow(Transform canvasT, GameRoot root)
         {
-            var (go, content, _) = CreateSidePanel(canvasT, "ShopWindow", "Магазин");
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "ShopWindow", "Магазин");
+            Localize(panelTitle, "nav.shop");
             ShopWindow window = go.AddComponent<ShopWindow>();
             window.root = root;
             window.listContainer = content;
@@ -1080,7 +1119,8 @@ namespace TrainManager.EditorTools
 
         private static GameObject CreateQuestWindow(Transform canvasT, GameRoot root, MapNavigator navigator, StationWindow stationWindow)
         {
-            var (go, content, _) = CreateSidePanel(canvasT, "QuestWindow", "Задания и достижения");
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "QuestWindow", "Задания и достижения");
+            Localize(panelTitle, "panel.quests");
             QuestWindow window = go.AddComponent<QuestWindow>();
             window.root = root;
             window.navigator = navigator;
@@ -1165,6 +1205,7 @@ namespace TrainManager.EditorTools
             Place((RectTransform)yes.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(1f, 0f),
                 new Vector2(-12f, 28f), new Vector2(280f, 76f));
             Button no = CreateSmallButton("No", box.transform, "Нет", 30);
+            Localize(no, "common.no");
             Place((RectTransform)no.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
                 new Vector2(12f, 28f), new Vector2(280f, 76f));
 

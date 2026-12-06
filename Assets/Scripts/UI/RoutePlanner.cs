@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Map;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -85,9 +86,9 @@ namespace TrainManager.UI
             if (root.Network.FindOwnedLine(last, city) != null)
                 plan.Add(city);
             else if (root.Database.FindLine(last, city) != null)
-                Debug.Log($"[Route] Линия {last.displayName} — {city.displayName} не куплена — купи её в окне станции");
+                Debug.Log($"[Route] Линия {last.Name} — {city.Name} не куплена — купи её в окне станции");
             else
-                Debug.Log($"[Route] Нет линии {last.displayName} — {city.displayName}");
+                Debug.Log($"[Route] Нет линии {last.Name} — {city.Name}");
         }
 
         private void Send()
@@ -131,8 +132,9 @@ namespace TrainManager.UI
             {
                 string text = BuildText(train);
                 // Почему нельзя отправить (линия занята и т.п.); про топливо уже написано в BuildText
-                if (!canSend && plan.Count >= 2 && reason != null && !reason.StartsWith("не хватает топлива"))
-                    text += $"\n<color=#ff6060>Нельзя отправить: {reason}</color>";
+                if (!canSend && plan.Count >= 2 && reason != null
+                    && root.Fuel.HasFuelFor(train, root.Trains.GetTripFuel(train, plan)))
+                    text += "\n<color=#ff6060>" + Loc.T("route.cant_send", reason) + "</color>";
                 planText.text = text;
             }
         }
@@ -154,8 +156,8 @@ namespace TrainManager.UI
 
         private string BuildText(TrainInstance train)
         {
-            string who = $"Маршрут для «{root.Trains.GetDisplayName(train)}» ({train.instanceId})";
-            if (plan.Count < 2) return who + "\nНажимай на зелёные города (только по купленным линиям)";
+            string who = Loc.T("route.for", root.Trains.GetDisplayName(train), train.instanceId);
+            if (plan.Count < 2) return who + "\n" + Loc.T("route.hint");
 
             var ids = new List<string>(plan.Count);
             foreach (CityData c in plan) ids.Add(c.cityId);
@@ -164,17 +166,17 @@ namespace TrainManager.UI
             float seconds = root.Trains.GetTripSeconds(train, plan);
             float need = root.Trains.GetTripFuel(train, plan);
             string fuelText = root.Fuel.HasFuelFor(train, need)
-                ? $"топливо {need:0.#} из {train.fuel:0.#}"
-                : $"<color=#ff6060>топлива не хватит: нужно {need:0.#}, есть {train.fuel:0.#}</color>";
+                ? Loc.T("route.fuel_ok", need, train.fuel)
+                : "<color=#ff6060>" + Loc.T("route.fuel_short", need, train.fuel) + "</color>";
             float electric = root.Trains.GetElectrifiedDistance(plan);
             TrainData model = root.Trains.GetModel(train);
             string electricText = electric > 0f
                 ? (model != null && model.isElectric
-                    ? $"\nПод током {electric:0} км — электропоезд там топливо не тратит"
-                    : $"\nПод током {electric:0} км — обычному поезду это ничего не даёт")
+                    ? "\n" + Loc.T("route.electric_yes", electric)
+                    : "\n" + Loc.T("route.electric_no", electric))
                 : "";
             return $"{who}: {root.Trains.DescribeStops(ids)}\n" +
-                   $"Дистанция {distance:0} км, в пути ~{seconds:0.0} с, {fuelText} (толчок {root.Fuel.GetPushFuel(train):0.#})" +
+                   Loc.T("route.summary", distance, seconds, fuelText, root.Fuel.GetPushFuel(train)) +
                    electricText;
         }
     }

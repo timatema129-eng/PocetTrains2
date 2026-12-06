@@ -230,7 +230,7 @@ namespace TrainManager.Core
                     database.GetCity(train.currentCityId) == null &&
                     database.startCity != null)
                 {
-                    Debug.LogWarning($"[Game] Города «{train.currentCityId}» больше нет на карте, поезд {train.instanceId} перенесён в {database.startCity.displayName}");
+                    Debug.LogWarning($"[Game] Города «{train.currentCityId}» больше нет на карте, поезд {train.instanceId} перенесён в {database.startCity.Name}");
                     train.currentCityId = database.startCity.cityId;
                     train.state = TrainState.Idle;
                 }

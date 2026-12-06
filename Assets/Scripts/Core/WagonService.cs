@@ -325,13 +325,13 @@ namespace TrainManager.Core
             if (city == null) return false;
 
             long price = GetExpandPrice(city.cityId);
-            if (!wallet.TrySpend(Currency.Dollars, price, $"расширение склада {city.displayName}"))
+            if (!wallet.TrySpend(Currency.Dollars, price, $"расширение склада {city.Name}"))
                 return false;
 
             StationState st = state.GetOrCreateStation(city.cityId);
             st.extraSlots += db.stationExpandSlots;
             st.expansions++;
-            Debug.Log($"[Station] Склад {city.displayName} расширен: {GetStationCapacity(city.cityId)} мест");
+            Debug.Log($"[Station] Склад {city.Name} расширен: {GetStationCapacity(city.cityId)} мест");
             events.RaiseStationChanged(city);
             return true;
         }
@@ -383,7 +383,7 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Wagon] Покупка невозможна: {reason}");
                 return null;
             }
-            if (!wallet.TrySpend(Currency.Coins, offer.price, $"вагон → {offer.destination.displayName}"))
+            if (!wallet.TrySpend(Currency.Coins, offer.price, $"вагон → {offer.destination.Name}"))
                 return null;
 
             var wagon = new WagonInstance
@@ -403,7 +403,7 @@ namespace TrainManager.Core
             else
                 PutOnStation(wagon, offer.origin.cityId);
 
-            Debug.Log($"[Wagon] Куплен вагон → {offer.destination.displayName} ({wagon.instanceId}), " +
+            Debug.Log($"[Wagon] Куплен вагон → {offer.destination.Name} ({wagon.instanceId}), " +
                       $"{(wagon.location == WagonLocation.Train ? "прицеплен к поезду" : "на складе станции")}, " +
                       $"доход при доставке {wagon.incomeCoins}");
             events.RaiseWagonBought(wagon);
@@ -497,7 +497,7 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Wagon] Покупка невозможна: {reason}");
                 return null;
             }
-            if (!wallet.TrySpend(Currency.Coins, type.fixedPriceCoins, type.displayName)) return null;
+            if (!wallet.TrySpend(Currency.Coins, type.fixedPriceCoins, type.Name)) return null;
 
             var wagon = new WagonInstance
             {
@@ -511,7 +511,7 @@ namespace TrainManager.Core
             PutOnTrain(wagon, train);
             fuel.UpdateOutOfFuel(train);
 
-            Debug.Log($"[Wagon] Куплен и прицеплен «{type.displayName}» ({wagon.instanceId})");
+            Debug.Log($"[Wagon] Куплен и прицеплен «{type.Name}» ({wagon.instanceId})");
             events.RaiseWagonBought(wagon);
             return wagon;
         }
@@ -588,8 +588,8 @@ namespace TrainManager.Core
 
                 train.wagonIds.RemoveAt(i);
                 state.wagons.Remove(wagon);
-                wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.displayName}");
-                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.displayName}, +{wagon.incomeCoins} монет");
+                wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.Name}");
+                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.Name}, +{wagon.incomeCoins} монет");
                 events.RaiseWagonDelivered(wagon, city, wagon.incomeCoins);
             }
         }

@@ -72,8 +72,8 @@ namespace TrainManager.Core
                     if (GetValue(a.stat) < a.target) continue;
 
                     state.claimedAchievementIds.Add(a.achievementId);
-                    rewards.Grant(a.reward, $"достижение «{a.displayName}»");
-                    Debug.Log($"[Achievement] Получено: {a.displayName}");
+                    rewards.Grant(a.reward, $"достижение «{a.Name}»");
+                    Debug.Log($"[Achievement] Получено: {a.Name}");
                     events.RaiseAchievementUnlocked(a);
                 }
             }

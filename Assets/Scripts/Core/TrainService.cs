@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -58,7 +59,7 @@ namespace TrainManager.Core
         public string GetDisplayName(TrainInstance train)
         {
             TrainData model = GetModel(train);
-            return model != null ? model.displayName : (train != null ? train.modelId : "?");
+            return model != null ? model.Name : (train != null ? train.modelId : "?");
         }
 
         /// <summary>Добавить игроку новый поезд модели model в городе city.</summary>
@@ -74,7 +75,7 @@ namespace TrainManager.Core
             TrainStats.Roll(train, model); // у каждого экземпляра своя скорость, бак и износ
             train.fuel = TrainStats.BaseFuel(train, model);
             state.trains.Add(train);
-            Debug.Log($"[Train] Новый поезд {model.displayName} ({train.instanceId}) в городе {city.displayName}: " +
+            Debug.Log($"[Train] Новый поезд {model.Name} ({train.instanceId}) в городе {city.Name}: " +
                       TrainStats.Describe(train, model));
             return train;
         }
@@ -136,22 +137,22 @@ namespace TrainManager.Core
             }
             if (train.IsMoving)
             {
-                reason = "поезд уже в пути";
+                reason = Loc.T("trip_err.moving");
                 return false;
             }
             if (train.state == TrainState.Stranded)
             {
-                reason = "поезд сломался на линии — нужна буксировка";
+                reason = Loc.T("trip_err.stranded");
                 return false;
             }
             if (train.breakdown == BreakdownState.Broken)
             {
-                reason = "поезд сломан — почини в окне станции";
+                reason = Loc.T("trip_err.broken");
                 return false;
             }
             if (train.currentCityId != stops[0].cityId)
             {
-                reason = $"поезд не в городе {stops[0].displayName}";
+                reason = Loc.T("trip_err.not_in_city", stops[0].Name);
                 return false;
             }
             for (int i = 1; i < stops.Count; i++)
@@ -159,12 +160,12 @@ namespace TrainManager.Core
                 RailwayLineData line = db.FindLine(stops[i - 1], stops[i]);
                 if (line == null)
                 {
-                    reason = $"нет линии {stops[i - 1].displayName} — {stops[i].displayName}";
+                    reason = Loc.T("trip_err.no_line", stops[i - 1].Name, stops[i].Name);
                     return false;
                 }
                 if (!network.IsLineOwned(line))
                 {
-                    reason = $"линия {stops[i - 1].displayName} — {stops[i].displayName} не куплена";
+                    reason = Loc.T("trip_err.line_not_owned", stops[i - 1].Name, stops[i].Name);
                     return false;
                 }
             }
@@ -172,7 +173,7 @@ namespace TrainManager.Core
             float need = GetTripFuel(train, stops);
             if (!fuel.HasFuelFor(train, need))
             {
-                reason = $"не хватает топлива: нужно {need:0.#}, есть {train.fuel:0.#}";
+                reason = Loc.T("route.fuel_short", need, train.fuel);
                 return false;
             }
 
@@ -204,8 +205,7 @@ namespace TrainManager.Core
                 if (busy >= tracks)
                 {
                     float wait = Mathf.Max(0f, (freeAtMs - now) / 1000f);
-                    reason = $"линия {stops[i - 1].displayName} — {stops[i].displayName} занята " +
-                             $"(путей: {tracks}), освободится через ~{wait:0} с";
+                    reason = Loc.T("trip_err.busy", stops[i - 1].Name, stops[i].Name, tracks, wait);
                     return false;
                 }
             }
@@ -300,7 +300,7 @@ namespace TrainManager.Core
             train.state = TrainState.Moving;
 
             string name = DescribeStops(trip.stopIds);
-            Debug.Log($"[Train] {model.displayName} отправлен: {name}. " +
+            Debug.Log($"[Train] {model.Name} отправлен: {name}. " +
                       $"Дистанция {GetTripDistance(stops):0}, скорость {TrainStats.Speed(train, model):0.#}, в пути {(t - now) / 1000f:0.0} с, " +
                       $"топливо −{tripFuel:0.#} (толчок {fuel.GetPushFuel(train):0.#}), осталось {train.fuel:0.#}");
 
@@ -444,7 +444,7 @@ namespace TrainManager.Core
             for (int i = 0; i < cityIds.Count; i++)
             {
                 CityData city = db.GetCity(cityIds[i]);
-                parts[i] = city != null ? city.displayName : cityIds[i];
+                parts[i] = city != null ? city.Name : cityIds[i];
             }
             return string.Join(" — ", parts);
         }
@@ -560,6 +560,6 @@ namespace TrainManager.Core
         }
 
         private static string CityName(CityData city, string fallbackId) =>
-            city != null ? city.displayName : fallbackId;
+            city != null ? city.Name : fallbackId;
     }
 }

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -73,12 +74,12 @@ namespace TrainManager.UI
             if (kind == BonusKind.AdOffer)
             {
                 if (prompt != null)
-                    prompt.Ask($"Посмотри рекламу — получи {root.Database.adDollarReward} $", "Смотреть",
+                    prompt.Ask(Loc.T("ad.offer", root.Database.adDollarReward), Loc.T("ad.watch"),
                         () => root.Ads.WatchForDollars("flying_prize"));
                 return;
             }
             RewardData reward = root.Ads.GrantSimplePrize(kind, "летящий приз");
-            if (prompt != null) prompt.Info($"Приз: {root.Ads.Describe(reward)}");
+            if (prompt != null) prompt.Info(Loc.T("prize.got", root.Ads.Describe(reward)));
         }
     }
 }

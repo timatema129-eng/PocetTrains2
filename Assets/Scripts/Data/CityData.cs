@@ -15,6 +15,8 @@ namespace TrainManager.Data
 
         [Header("Info")]
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «city.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("city." + cityId, displayName);
         public RegionData region;
 
         [Header("Geography")]

@@ -1,5 +1,6 @@
 using UnityEngine;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -55,20 +56,19 @@ namespace TrainManager.Core
         public static string QualityLabel(TrainInstance train, TrainData model)
         {
             float q = Quality(train, model);
-            if (q >= 0.5f) return "<color=#ffd84a>★ отличный экземпляр</color>";
-            if (q >= 0.15f) return "<color=#9be27a>хороший экземпляр</color>";
-            if (q > -0.15f) return "обычный экземпляр";
-            if (q > -0.5f) return "<color=#e0a060>так себе экземпляр</color>";
-            return "<color=#ff7060>слабый экземпляр</color>";
+            if (q >= 0.5f) return Loc.T("quality.excellent");
+            if (q >= 0.15f) return Loc.T("quality.good");
+            if (q > -0.15f) return Loc.T("quality.average");
+            if (q > -0.5f) return Loc.T("quality.mediocre");
+            return Loc.T("quality.weak");
         }
 
         /// <summary>Строка характеристик: «скорость 54 (+8%) · бак 23 (−8%) · износ −12%».</summary>
         public static string Describe(TrainInstance train, TrainData model)
         {
             if (train == null || model == null) return "";
-            return $"скорость {Speed(train, model):0} ({Pct(train.speedFactor)}) · " +
-                   $"бак {BaseFuel(train, model):0} ({Pct(train.fuelFactor)}) · " +
-                   $"износ {Pct(train.wearFactor)}";
+            return Loc.T("stats.line", Speed(train, model), Pct(train.speedFactor),
+                BaseFuel(train, model), Pct(train.fuelFactor), Pct(train.wearFactor));
         }
 
         private static string Pct(float factor)

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -42,9 +43,9 @@ namespace TrainManager.Core
         {
             switch (b)
             {
-                case BreakdownState.Light: return "лёгкая поломка";
-                case BreakdownState.Broken: return "сломан";
-                default: return "исправен";
+                case BreakdownState.Light: return Loc.T("breakdown.light");
+                case BreakdownState.Broken: return Loc.T("breakdown.broken");
+                default: return Loc.T("breakdown.none");
             }
         }
 

@@ -149,14 +149,14 @@ namespace TrainManager.Core
                     if (!ok || DollarAdsLeft <= 0 || st.bonusClaimedPeriod == period) return;
                     st.bonusClaimedPeriod = period;
                     Today().dollarAdsWatched++;
-                    rewards.Grant(new RewardData { dollars = db.adDollarReward }, $"реклама на станции {city.displayName}");
+                    rewards.Grant(new RewardData { dollars = db.adDollarReward }, $"реклама на станции {city.Name}");
                     events.RaiseAdsChanged();
                 });
                 return;
             }
 
             st.bonusClaimedPeriod = period;
-            rewards.Grant(SimpleReward(kind), $"подарок на станции {city.displayName}");
+            rewards.Grant(SimpleReward(kind), $"подарок на станции {city.Name}");
             events.RaiseAdsChanged();
         }
 

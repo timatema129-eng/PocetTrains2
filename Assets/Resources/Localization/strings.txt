@@ -1,0 +1,184 @@
+# Тексты интерфейса. Первая строка — коды языков; разделитель — Tab. \n — перенос строки, {0} — подстановка.
+# Пустая ячейка: берётся английский, потом русский. Открывается в Google Таблицах / Excel как TSV.
+key	ru	en	es	pt	de	fr	it	tr	pl	uk	id	vi	ja	ko	zh
+wallet.balance	Монеты: {0}    Доллары: {1}	Coins: {0}    Dollars: {1}													
+common.ok	ОК	OK													
+ad.offer	Посмотри рекламу — получи {0} $	Watch an ad — get {0} $													
+ad.watch	Смотреть	Watch													
+prize.got	Приз: {0}	Prize: {0}													
+route.no_line	нет линии	no line													
+status.moving	В пути: {0} — {1:0}%\nСледующая остановка: {2}, до конечной {3:0.0} с, прибыть сейчас — {4} $	En route: {0} — {1:0}%\nNext stop: {2}, {3:0.0} s to the terminus, arrive now — {4} $													
+status.arrived	Прибыл: {0}	Arrived: {0}													
+status.stranded	Сломался на линии — буксировка в списке «Поезда»	Broke down on the line — tow it from the “Trains” list													
+status.out_of_fuel	Нет топлива: {0} — заправь в окне станции	Out of fuel: {0} — refuel in the station window													
+status.idle	Стоит: {0}	Waiting: {0}													
+status.train	Поезд «{0}» ({1}) · {2}	Train “{0}” ({1}) · {2}													
+status.details	Состояние: {0}, вагонов {1}/{2}, топливо {3:0.#}/{4:0.#}, состояние {5:0}% ({6})	Status: {0}, wagons {1}/{2}, fuel {3:0.#}/{4:0.#}, condition {5:0}% ({6})													
+train_state.Idle	стоит	waiting													
+train_state.Moving	в пути	en route													
+train_state.Arrived	прибыл	arrived													
+train_state.OutOfFuel	нет топлива	out of fuel													
+train_state.Stranded	сломался на линии	broke down on the line													
+quality.excellent	<color=#ffd84a>★ отличный экземпляр</color>	<color=#ffd84a>★ excellent unit</color>													
+quality.good	<color=#9be27a>хороший экземпляр</color>	<color=#9be27a>good unit</color>													
+quality.average	обычный экземпляр	average unit													
+quality.mediocre	<color=#e0a060>так себе экземпляр</color>	<color=#e0a060>so-so unit</color>													
+quality.weak	<color=#ff7060>слабый экземпляр</color>	<color=#ff7060>weak unit</color>													
+stats.line	скорость {0:0} ({1}) · бак {2:0} ({3}) · износ {4}	speed {0:0} ({1}) · tank {2:0} ({3}) · wear {4}													
+breakdown.light	лёгкая поломка	minor fault													
+breakdown.broken	сломан	broken													
+breakdown.none	исправен	in good order													
+common.show	Показать	Show													
+trains.tow	Буксир {0}	Tow {0}													
+trains.disassemble	Разобрать	Scrap													
+trains.skip_short	Сразу {0} $	Now {0} $													
+trains.stranded	сломался на линии {0} — {1}, нужна буксировка	broke down on the {0} — {1} line, needs towing													
+trains.moving	в пути → {0}, {1:0}%	en route → {0}, {1:0}%													
+common.quoted	«{0}»	“{0}”													
+trains.condition	{0:0}% {1} · лом при разборке {2}	{0:0}% {1} · scrap if dismantled {2}													
+trains.wagons	вагонов {0}/{1}	wagons {0}/{1}													
+trip.skip	Прибыть сейчас {0} $	Arrive now {0} $													
+trip.pick_train	Выбери поезд в пути	Pick a train that is en route													
+trip.progress	→ {0}, участок {1:0}%, вся поездка {2:0}%	→ {0}, leg {1:0}%, whole trip {2:0}%													
+trip.at_station	стоит на станции	waiting at the station													
+route.cant_send	Нельзя отправить: {0}	Can't depart: {0}													
+route.for	Маршрут для «{0}» ({1})	Route for “{0}” ({1})													
+route.hint	Нажимай на зелёные города (только по купленным линиям)	Tap the green cities (only along lines you own)													
+route.fuel_ok	топливо {0:0.#} из {1:0.#}	fuel {0:0.#} of {1:0.#}													
+route.fuel_short	топлива не хватит: нужно {0:0.#}, есть {1:0.#}	not enough fuel: need {0:0.#}, have {1:0.#}													
+route.electric_yes	Под током {0:0} км — электропоезд там топливо не тратит	{0:0} km electrified — an electric train uses no fuel there													
+route.electric_no	Под током {0:0} км — обычному поезду это ничего не даёт	{0:0} km electrified — no benefit for a non-electric train													
+route.summary	Дистанция {0:0} км, в пути ~{1:0.0} с, {2} (толчок {3:0.#})	Distance {0:0} km, travel time ~{1:0.0} s, {2} (start-up {3:0.#})													
+boxes.header	<b>Боксы</b> · {0} $ · лом {1}	<b>Boxes</b> · {0} $ · scrap {1}													
+boxes.owned	в наличии {0}	you have {0}													
+boxes.open_free	Открыть бесплатно	Open for free													
+boxes.open_price	Открыть {0} $	Open {0} $													
+boxes.parts_header	<b>Детали поездов</b>	<b>Train parts</b>													
+boxes.parts_row	«{0}» ({1}) · деталей {2}/{3}	“{0}” ({1}) · parts {2}/{3}													
+boxes.assemble	Собрать	Build													
+boxes.assembled_where	Собранный поезд появится в городе {0}	A built train appears in {0}													
+boxes.dropped	Выпала деталь «{0}»: {1}/{2}	You got a “{0}” part: {1}/{2}													
+rarity.rare	редкий	rare													
+rarity.epic	эпический	epic													
+rarity.common	обычный	common													
+shop.exchange_header	<b>Обмен $ → монеты</b> (обратно нельзя)	<b>Exchange $ → coins</b> (one way only)													
+shop.exchange	Обменять	Exchange													
+shop.boxes_header	<b>Боксы</b> (детали и сборка — в окне «Боксы»)	<b>Boxes</b> (parts and building are in the “Boxes” window)													
+shop.ads_header	<b>Реклама</b> (по желанию)	<b>Ads</b> (optional)													
+shop.iap_header	<b>Покупки за реальные деньги</b>	<b>Real-money purchases</b>													
+shop.soon	Скоро	Coming soon													
+shop.rate	<b>Курс: 1 $ = {0} монет</b>	<b>Rate: 1 $ = {0} coins</b>													
+shop.rising	▲ растёт	▲ rising													
+shop.falling	▼ падает	▼ falling													
+shop.rate_cycle	день {0} из {1}, следующее изменение через {2} · у тебя {3} $	day {0} of {1}, next change in {2} · you have {3} $													
+shop.exchange_row	{0} $ → {1} монет	{0} $ → {1} coins													
+shop.exchange_all	Все {0} $ → {1} монет	All {0} $ → {1} coins													
+shop.series_done	Серия дня: {0}/{1} ✓ · новая через {2}	Daily streak: {0}/{1} ✓ · new one in {2}													
+shop.series	Серия дня: {0}/{1} · за просмотр: {2}	Daily streak: {0}/{1} · per view: {2}													
+shop.superbonus	(супербонус)	(super bonus)													
+shop.ads_left	осталось сегодня {0}	{0} left today													
+quests.header	<b>Задания</b>	<b>Tasks</b>													
+quests.none	Сейчас заданий нет — новые появляются со временем	No tasks right now — new ones appear over time													
+quests.achievements_header	<b>Достижения</b>	<b>Achievements</b>													
+quests.achievement_row	{0}: {1}/{2} · награда {3}	{0}: {1}/{2} · reward {3}													
+quests.time_left	осталось {0} · награда {1}	{0} left · reward {1}													
+region.story_locked	откроется по сюжету	unlocks through the story													
+region.open_first	Сначала открой «{0}»	Unlock “{0}” first													
+line.need_region	Сначала откройте регион «{0}»	Unlock the “{0}” region first													
+line.not_owned	Дорога не куплена. Поезда по ней не ходят.	This line isn't bought yet. No trains run on it.													
+common.buy_price	Купить {0}	Buy {0}													
+line.color	Цвет	Colour													
+line.electrified	<color=#ffe14a>Под током</color>: электропоезда здесь не тратят топливо	<color=#ffe14a>Electrified</color>: electric trains use no fuel here													
+line.electrify_hint	Провести электричество: электропоезда не будут тратить топливо	Electrify it: electric trains will use no fuel													
+line.electrify	Ток {0}	Power {0}													
+line.distance	<b>{0:0} км</b>	<b>{0:0} km</b>													
+line.region	регион «{0}»	region “{0}”													
+line.owned	куплена	owned													
+line.not_owned_short	не куплена	not owned													
+line.tracks	Путей <b>{0}</b> · сейчас занято {1}	Tracks <b>{0}</b> · in use now {1}													
+line.color_row	Цвет линии	Line colour													
+line.tracks_max	Путей макс.	Max tracks													
+line.add_track	+путь {0}	+track {0}													
+metro.title	Метро · {0}	Metro · {0}													
+metro.only_big	Метро бывает только в крупных городах	Only big cities can have a metro													
+metro.intro	Метро — пассивный доход, отдельно от перевозок. Здесь можно открыть до {0} веток по {1} станций.	The metro is passive income, separate from freight. You can open up to {0} lines here, {1} stations each.													
+metro.build_row	<b>Построить метро</b> (первая ветка, 1 станция)	<b>Build a metro</b> (first line, 1 station)													
+metro.build	Построить {0}	Build {0}													
+metro.income	<b>Доход {0:0} монет/ч</b> пока игра открыта, {1:0}/ч пока закрыта (станций {2})	<b>Income {0:0} coins/h</b> while the game is open, {1:0}/h while closed ({2} stations)													
+metro.cash	Касса: {0} монет	Cash box: {0} coins													
+common.collect	Забрать	Collect													
+metro.condition	Поезда метро: {0:0}% (изнашиваются вдвое медленнее обычных)	Metro trains: {0:0}% (wear out half as fast as regular ones)													
+common.service_price	ТО {0}	Service {0}													
+metro.worn_out	Поезда метро износились — метро стоит	The metro trains are worn out — the metro has stopped													
+metro.renew	Новые поезда {0}	New trains {0}													
+metro.scheme	<b>Схема</b>	<b>Map</b>													
+metro.branch	Ветка {0}	Line {0}													
+metro.add_station	+станция {0}	+station {0}													
+metro.branch_done	Ветка готова	Line complete													
+metro.new_branch	Новая ветка ({0}/{1})	New line ({0}/{1})													
+metro.branch_price	Ветка {0}	Line {0}													
+station.title	Станция {0}	{0} station													
+station.region_locked	<b>Регион «{0}» закрыт</b>	<b>The “{0}” region is locked</b>													
+station.region_gives	Откроет: {0}	Unlocks: {0}													
+station.unlock	Открыть {0}	Unlock {0}													
+station.metro_row	<b>Метро</b> · {0} ст. · касса {1}	<b>Metro</b> · {0} stations · cash box {1}													
+station.metro_can_build	<b>Метро</b> · можно построить	<b>Metro</b> · can be built													
+station.metro_button	Метро	Metro													
+station.quest	! Задание:	! Task:													
+station.consist	<b>Состав: {0}/{1}</b>	<b>Consist: {0}/{1}</b>													
+station.empty	пусто	empty													
+station.detach	Отцепить	Uncouple													
+station.condition	<b>Состояние {0:0}%</b> · {1} · шанс поломки {2:0}%	<b>Condition {0:0}%</b> · {1} · breakdown chance {2:0}%													
+station.light_hint	Лёгкая поломка: ехать можно, но может встать в пути	Minor fault: it can run, but may break down on the way													
+station.broken_hint	Сломан: не поедет, пока не починишь	Broken: it won't run until repaired													
+station.repair	Ремонт {0}	Repair {0}													
+station.repair_scrap	Лом {0}	Scrap {0}													
+station.service_header	<b>Служебные вагоны</b> (топливных {0}/{1}, двигателей {2}/{3})	<b>Service cars</b> (fuel {0}/{1}, engines {2}/{3})													
+station.fuel_wagon_effect	+{0} к запасу топлива	+{0} fuel capacity													
+station.engine_effect	+{0} к лимиту вагонов, занимает 1 место	+{0} wagon limit, takes 1 slot													
+station.storage	<b>Склад станции: {0}/{1}</b>	<b>Station storage: {0}/{1}</b>													
+station.attach	Прицепить	Couple													
+station.sell	Продать {0}	Sell {0}													
+station.roads	<b>Дороги</b> {0}/{1} куплено · <color=#9aa3b2>нажми на дорогу на карте, чтобы купить или улучшить</color>	<b>Lines</b> {0}/{1} owned · <color=#9aa3b2>tap a line on the map to buy or upgrade it</color>													
+station.offers	<b>Купить вагон</b>	<b>Buy a wagon</b>													
+station.gift	Подарок на станции	A gift at the station													
+station.sold_out	всё раскуплено — ждите обновления	sold out — wait for new wagons													
+station.offer	→ {0} ({1:0} км) · доход {2}	→ {0} ({1:0} km) · income {2}													
+station.train_label	Поезд {0}/{1}: «{2}» ({3})	Train {0}/{1}: “{2}” ({3})													
+station.no_trains	Поездов на станции нет	No trains at the station													
+station.refuel	Топливо {0:0.#}/{1:0.#} · заправить за {2}	Fuel {0:0.#}/{1:0.#} · refuel for {2}													
+station.refuel_none	Заправка	Refuel													
+station.expand	+{0} мест за {1} $	+{0} slots for {1} $													
+station.offers_refresh	(новые через {0})	(new ones in {0})													
+station.gift_dollars	Подарок: {0} $	Gift: {0} $													
+station.gift_coins	Подарок: {0} монет	Gift: {0} coins													
+station.wagon	→ {0} · доход {1}	→ {0} · income {1}													
+trip_err.moving	поезд уже в пути	the train is already en route													
+trip_err.stranded	поезд сломался на линии — нужна буксировка	the train broke down on the line — it needs towing													
+trip_err.broken	поезд сломан — почини в окне станции	the train is broken — repair it in the station window													
+trip_err.not_in_city	поезд не в городе {0}	the train isn't in {0}													
+trip_err.no_line	нет линии {0} — {1}	there is no {0} — {1} line													
+trip_err.line_not_owned	линия {0} — {1} не куплена	the {0} — {1} line isn't bought													
+trip_err.busy	линия {0} — {1} занята (путей: {2}), освободится через ~{3:0} с	the {0} — {1} line is busy (tracks: {2}), free in ~{3:0} s													
+reward.coins	{0} монет	{0} coins													
+reward.scrap	{0} лома	{0} scrap													
+reward.parts	{0} дет. «{1}»	{0} × “{1}” parts													
+quest.take_from	Увези {0} ваг. из города {1} (купленные здесь, доставка куда угодно)	Take {0} wagons out of {1} (bought here, delivered anywhere)													
+quest.deliver_to	Привези {0} ваг. в город {1}	Deliver {0} wagons to {1}													
+route.send	Отправить	Depart													
+route.clear	Сбросить	Clear													
+common.cancel	Отмена	Cancel													
+nav.trains	Поезда	Trains													
+nav.boxes	Боксы	Boxes													
+nav.shop	Магазин	Shop													
+nav.quests	Задания	Tasks													
+nav.side_view	Вид сбоку	Side view													
+language.button	Язык	Language													
+language.title	Язык	Language													
+language.choose	Выбрать	Select													
+prize.button	Приз!	Prize!													
+station.route	Маршрут	Route													
+panel.trains	Мои поезда	My trains													
+panel.boxes	Боксы и сборка	Boxes and building													
+panel.quests	Задания и достижения	Tasks and achievements													
+common.no	Нет	No													

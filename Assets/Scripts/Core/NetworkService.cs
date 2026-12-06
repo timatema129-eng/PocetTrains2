@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -115,11 +116,11 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Network] Купить линию нельзя: {reason}");
                 return false;
             }
-            if (!wallet.TrySpend(Currency.Coins, GetLinePrice(line), $"линия {line.cityA.displayName} — {line.cityB.displayName}"))
+            if (!wallet.TrySpend(Currency.Coins, GetLinePrice(line), $"линия {line.cityA.Name} — {line.cityB.Name}"))
                 return false;
 
             Own(line);
-            Debug.Log($"[Network] Куплена линия {line.cityA.displayName} — {line.cityB.displayName} ({line.distance:0} км)");
+            Debug.Log($"[Network] Куплена линия {line.cityA.Name} — {line.cityB.Name} ({line.distance:0} км)");
             events.RaiseLineBought(line);
             return true;
         }
@@ -168,11 +169,11 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Network] Добавить путь нельзя: {reason}");
                 return false;
             }
-            if (!wallet.TrySpend(Currency.Coins, GetTrackPrice(line), $"путь {line.cityA.displayName} — {line.cityB.displayName}"))
+            if (!wallet.TrySpend(Currency.Coins, GetTrackPrice(line), $"путь {line.cityA.Name} — {line.cityB.Name}"))
                 return false;
 
             state.GetOrCreateLineState(line.lineId).extraTracks++;
-            Debug.Log($"[Network] Линия {line.cityA.displayName} — {line.cityB.displayName}: путей {GetTrackCount(line)}");
+            Debug.Log($"[Network] Линия {line.cityA.Name} — {line.cityB.Name}: путей {GetTrackCount(line)}");
             events.RaiseLineChanged(line);
             return true;
         }
@@ -218,10 +219,10 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Network] Электрификация нельзя: {reason}");
                 return false;
             }
-            if (!wallet.TrySpend(Currency.Coins, GetElectrifyPrice(line), $"электрификация {line.cityA.displayName} — {line.cityB.displayName}"))
+            if (!wallet.TrySpend(Currency.Coins, GetElectrifyPrice(line), $"электрификация {line.cityA.Name} — {line.cityB.Name}"))
                 return false;
             state.GetOrCreateLineState(line.lineId).electrified = true;
-            Debug.Log($"[Network] Линия {line.cityA.displayName} — {line.cityB.displayName} электрифицирована");
+            Debug.Log($"[Network] Линия {line.cityA.Name} — {line.cityB.Name} электрифицирована");
             events.RaiseLineChanged(line);
             return true;
         }
@@ -277,13 +278,13 @@ namespace TrainManager.Core
             RegionData blocker = GetOrderBlocker(region);
             if (blocker != null)
             {
-                reason = $"сначала открой «{blocker.displayName}»";
+                reason = Loc.T("region.open_first", blocker.Name);
                 return false;
             }
             ContinentStep step = db.GetContinentStep(region.regionId);
             if (step != null && !string.IsNullOrEmpty(step.requiresFeature) && !HasFeature(step.requiresFeature))
             {
-                reason = "откроется по сюжету";
+                reason = Loc.T("region.story_locked");
                 return false;
             }
             if (!wallet.CanAfford(Currency.Coins, region.priceCoins))
@@ -302,7 +303,7 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Network] Открыть регион нельзя: {reason}");
                 return false;
             }
-            if (!wallet.TrySpend(Currency.Coins, region.priceCoins, $"регион {region.displayName}"))
+            if (!wallet.TrySpend(Currency.Coins, region.priceCoins, $"регион {region.Name}"))
                 return false;
 
             Unlock(region);
@@ -420,7 +421,7 @@ namespace TrainManager.Core
                     if (!string.IsNullOrEmpty(f) && !HasFeature(f)) newFeatures.Add(f);
 
             state.unlockedRegionIds.Add(region.regionId);
-            Debug.Log($"[Network] Открыт регион {region.displayName}" +
+            Debug.Log($"[Network] Открыт регион {region.Name}" +
                       (step != null && !string.IsNullOrEmpty(step.chapterName) ? $" ({step.chapterName})" : ""));
             events.RaiseRegionUnlocked(region);
             foreach (string f in newFeatures)
@@ -447,6 +448,6 @@ namespace TrainManager.Core
         }
 
         private static string RegionName(CityData city) =>
-            city != null && city.region != null ? city.region.displayName : "?";
+            city != null && city.region != null ? city.region.Name : "?";
     }
 }

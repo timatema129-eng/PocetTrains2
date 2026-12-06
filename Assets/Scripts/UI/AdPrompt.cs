@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -31,7 +32,7 @@ namespace TrainManager.UI
         /// <summary>Сообщение с одной кнопкой «ОК».</summary>
         public void Info(string text)
         {
-            Open(text, "ОК", false, null);
+            Open(text, Loc.T("common.ok"), false, null);
         }
 
         private void Open(string text, string yesText, bool showNo, UnityAction onYes)

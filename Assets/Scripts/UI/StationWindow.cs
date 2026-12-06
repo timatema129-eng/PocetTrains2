@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -143,7 +144,7 @@ namespace TrainManager.UI
         private string BuildSignature()
         {
             var sb = new StringBuilder();
-            sb.Append(City.cityId).Append('|');
+            sb.Append(Loc.Current).Append('|').Append(City.cityId).Append('|');
             TrainInstance train = TrainHere();
             sb.Append(train != null ? train.instanceId : "-").Append('|');
             if (train != null) sb.Append(string.Join(",", train.wagonIds)).Append('|');
@@ -169,7 +170,7 @@ namespace TrainManager.UI
             rows.Clear();
             offersHeader = null;
 
-            if (titleText != null) titleText.text = $"Станция {City.displayName}";
+            if (titleText != null) titleText.text = Loc.T("station.title", City.Name);
 
             TrainInstance train = TrainHere();
 
@@ -178,13 +179,13 @@ namespace TrainManager.UI
             {
                 RegionData region = City.region;
                 ContinentStep step = root.Database.GetContinentStep(region.regionId);
-                string info = $"<b>Регион «{region.displayName}» закрыт</b>";
-                if (step != null && !string.IsNullOrEmpty(step.rewardText)) info += $"\nОткроет: {step.rewardText}";
+                string info = Loc.T("station.region_locked", region.Name);
+                if (step != null && !string.IsNullOrEmpty(step.RewardText)) info += "\n" + Loc.T("station.region_gives", step.RewardText);
                 RegionData blocker = root.Network.GetOrderBlocker(region);
-                if (blocker != null) info += $"\n<color=#ff8080>Сначала открой «{blocker.displayName}»</color>";
-                else if (!root.Network.CanUnlockRegion(region, out string why) && why != null && why.StartsWith("откроется"))
+                if (blocker != null) info += "\n<color=#ff8080>" + Loc.T("region.open_first", blocker.Name) + "</color>";
+                else if (!root.Network.CanUnlockRegion(region, out string why) && why == Loc.T("region.story_locked"))
                     info += $"\n<color=#ff8080>{why}</color>";
-                ListRow regionRow = AddRow(info, $"Открыть {region.priceCoins}",
+                ListRow regionRow = AddRow(info, Loc.T("station.unlock", region.priceCoins),
                     () => root.Network.TryUnlockRegion(region));
                 regionRow.region = region;
             }
@@ -195,48 +196,50 @@ namespace TrainManager.UI
                 MetroState metro = root.Metro.Get(City);
                 CityData metroCity = City;
                 AddRow(metro != null
-                        ? $"<b>Метро</b> · {root.Metro.TotalStations(metro)} ст. · касса {(long)metro.pendingCoins}"
-                        : "<b>Метро</b> · можно построить",
-                    "Метро", () => { if (metroWindow != null) metroWindow.Open(metroCity); });
+                        ? Loc.T("station.metro_row", root.Metro.TotalStations(metro), (long)metro.pendingCoins)
+                        : Loc.T("station.metro_can_build"),
+                    Loc.T("station.metro_button"), () => { if (metroWindow != null) metroWindow.Open(metroCity); });
             }
 
             // ---- Задания в этом городе ----
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId))
             {
                 int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
-                AddRow($"<color=#ffd24a><b>! Задание:</b></color> {root.Quests.Describe(q)}\n" +
-                       $"  осталось {s / 3600}:{s / 60 % 60:00} · награда {root.Quests.DescribeReward(q)}");
+                AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " +
+                       Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q)));
             }
 
             // ---- Состав выбранного поезда ----
             if (train != null)
             {
-                AddRow($"<b>Состав: {root.Wagons.GetTrainUsedSlots(train)}/{root.Wagons.GetTrainCapacity(train)}</b>");
+                AddRow(Loc.T("station.consist", root.Wagons.GetTrainUsedSlots(train), root.Wagons.GetTrainCapacity(train)));
                 List<WagonInstance> cargo = root.Wagons.GetTrainWagons(train);
-                if (cargo.Count == 0) AddRow("  пусто");
+                if (cargo.Count == 0) AddRow("  " + Loc.T("station.empty"));
                 foreach (WagonInstance w in cargo)
                 {
                     WagonInstance captured = w;
-                    AddRow($"  {DescribeWagon(w)}", "Отцепить", () => root.Wagons.TryDetach(TrainHere(), captured)).wagon = w;
+                    ListRow detachRow = AddRow($"  {DescribeWagon(w)}", Loc.T("station.detach"), () => root.Wagons.TryDetach(TrainHere(), captured));
+                    detachRow.wagon = w;
+                    detachRow.action = "detach";
                 }
             }
 
             // ---- Состояние поезда ----
             if (train != null)
             {
-                ListRow cond = AddRow($"<b>Состояние {train.condition:0}%</b> · {MaintenanceService.Describe(train.breakdown)} · " +
-                                      $"шанс поломки {root.Maintenance.GetBreakdownChance(train) * 100f:0}%",
-                    $"ТО {root.Maintenance.GetMaintenancePrice(train)}", () => root.Maintenance.TryMaintain(TrainHere()));
+                ListRow cond = AddRow(Loc.T("station.condition", train.condition, MaintenanceService.Describe(train.breakdown),
+                                          root.Maintenance.GetBreakdownChance(train) * 100f),
+                    Loc.T("common.service_price", root.Maintenance.GetMaintenancePrice(train)), () => root.Maintenance.TryMaintain(TrainHere()));
                 cond.action = "maintain";
                 if (train.breakdown != BreakdownState.None)
                 {
                     string hint = train.breakdown == BreakdownState.Light
-                        ? "  Лёгкая поломка: ехать можно, но может встать в пути"
-                        : "  Сломан: не поедет, пока не починишь";
-                    ListRow repair = AddRow(hint, $"Ремонт {root.Maintenance.GetRepairCoins(train)}",
+                        ? "  " + Loc.T("station.light_hint")
+                        : "  " + Loc.T("station.broken_hint");
+                    ListRow repair = AddRow(hint, Loc.T("station.repair", root.Maintenance.GetRepairCoins(train)),
                         () => root.Maintenance.TryRepair(TrainHere(), false));
                     repair.action = "repair";
-                    repair.SetSecond($"Лом {root.Maintenance.GetRepairScrap(train)}",
+                    repair.SetSecond(Loc.T("station.repair_scrap", root.Maintenance.GetRepairScrap(train)),
                         () => root.Maintenance.TryRepair(TrainHere(), true));
                 }
             }
@@ -245,23 +248,25 @@ namespace TrainManager.UI
             if (train != null)
             {
                 TrainData model = root.Trains.GetModel(train);
-                AddRow($"<b>Служебные вагоны</b> (топливных {root.Fuel.CountWagons(train, WagonKind.Fuel)}/{(model != null ? model.maxFuelWagons : 0)}, " +
-                       $"двигателей {root.Fuel.CountWagons(train, WagonKind.Engine)}/{(model != null ? model.maxExtraEngines : 0)})");
-                AddServiceRow(WagonKind.Fuel, train, model != null ? $"+{model.fuelPerFuelWagon} к запасу топлива" : "");
-                AddServiceRow(WagonKind.Engine, train, model != null ? $"+{model.wagonsPerExtraEngine} к лимиту вагонов, занимает 1 место" : "");
+                AddRow(Loc.T("station.service_header",
+                    root.Fuel.CountWagons(train, WagonKind.Fuel), model != null ? model.maxFuelWagons : 0,
+                    root.Fuel.CountWagons(train, WagonKind.Engine), model != null ? model.maxExtraEngines : 0));
+                AddServiceRow(WagonKind.Fuel, train, model != null ? Loc.T("station.fuel_wagon_effect", model.fuelPerFuelWagon) : "");
+                AddServiceRow(WagonKind.Engine, train, model != null ? Loc.T("station.engine_effect", model.wagonsPerExtraEngine) : "");
             }
 
             // ---- Склад станции ----
-            AddRow($"<b>Склад станции: {root.Wagons.GetStationUsedSlots(City.cityId)}/{root.Wagons.GetStationCapacity(City.cityId)}</b>");
+            AddRow(Loc.T("station.storage", root.Wagons.GetStationUsedSlots(City.cityId), root.Wagons.GetStationCapacity(City.cityId)));
             List<WagonInstance> stored = root.Wagons.GetStationWagons(City.cityId);
-            if (stored.Count == 0) AddRow("  пусто");
+            if (stored.Count == 0) AddRow("  " + Loc.T("station.empty"));
             foreach (WagonInstance w in stored)
             {
                 WagonInstance captured = w;
-                ListRow storedRow = AddRow($"  {DescribeWagon(w)}", train != null ? "Прицепить" : null,
+                ListRow storedRow = AddRow($"  {DescribeWagon(w)}", train != null ? Loc.T("station.attach") : null,
                     () => root.Wagons.TryAttach(TrainHere(), captured));
                 storedRow.wagon = w;
-                storedRow.SetSecond($"Продать {root.Wagons.GetSellPrice(w)}", () => root.Wagons.TrySell(captured));
+                storedRow.action = "attach";
+                storedRow.SetSecond(Loc.T("station.sell", root.Wagons.GetSellPrice(w)), () => root.Wagons.TrySell(captured));
             }
 
             // ---- Дороги ----
@@ -272,29 +277,29 @@ namespace TrainManager.UI
                 roads++;
                 if (root.Network.IsLineOwned(line)) ownedRoads++;
             }
-            AddRow($"<b>Дороги</b> {ownedRoads}/{roads} куплено · <color=#9aa3b2>нажми на дорогу на карте, чтобы купить или улучшить</color>");
+            AddRow(Loc.T("station.roads", ownedRoads, roads));
 
             // ---- Покупка ----
-            offersHeader = AddRow("<b>Купить вагон</b>");
+            offersHeader = AddRow(Loc.T("station.offers"));
             CityData bonusCity = City;
             switch (root.Ads.GetStationBonus(City))
             {
                 case BonusKind.Coins:
                 case BonusKind.Dollar:
-                    AddRow("  <color=#ffd24a>Подарок на станции</color>", "Забрать", () => ClaimBonus(bonusCity));
+                    AddRow("  <color=#ffd24a>" + Loc.T("station.gift") + "</color>", Loc.T("common.collect"), () => ClaimBonus(bonusCity));
                     break;
                 case BonusKind.AdOffer:
-                    AddRow($"  <color=#ffd24a>Посмотри рекламу — получи {root.Database.adDollarReward} $</color>", "Смотреть",
+                    AddRow("  <color=#ffd24a>" + Loc.T("ad.offer", root.Database.adDollarReward) + "</color>", Loc.T("ad.watch"),
                         () => root.Ads.ClaimStationBonus(bonusCity));
                     break;
             }
             List<WagonOffer> offers = root.Wagons.GetOffers(City);
-            if (offers.Count == 0) AddRow("  всё раскуплено — ждите обновления");
+            if (offers.Count == 0) AddRow("  " + Loc.T("station.sold_out"));
             foreach (WagonOffer offer in offers)
             {
                 WagonOffer captured = offer;
-                AddRow($"  → {offer.destination.displayName} ({offer.distanceKm:0} км) · доход {offer.income}",
-                    $"Купить {offer.price}", () => root.Wagons.TryBuy(captured, TrainHere()));
+                AddRow("  " + Loc.T("station.offer", offer.destination.Name, offer.distanceKm, offer.income),
+                    Loc.T("common.buy_price", offer.price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
             }
 
             RefreshLive();
@@ -309,8 +314,8 @@ namespace TrainManager.UI
             if (trainLabel != null)
             {
                 trainLabel.text = train != null
-                    ? $"Поезд {here.IndexOf(train) + 1}/{here.Count}: «{root.Trains.GetDisplayName(train)}» ({train.instanceId})"
-                    : "Поездов на станции нет";
+                    ? Loc.T("station.train_label", here.IndexOf(train) + 1, here.Count, root.Trains.GetDisplayName(train), train.instanceId)
+                    : Loc.T("station.no_trains");
             }
             if (prevTrainButton != null) prevTrainButton.interactable = here.Count > 1;
             if (nextTrainButton != null) nextTrainButton.interactable = here.Count > 1;
@@ -324,18 +329,18 @@ namespace TrainManager.UI
                 refuelButton.interactable = train != null && amount > 0.01f && root.Wallet.CanAfford(Currency.Coins, 1);
                 if (refuelLabel != null)
                     refuelLabel.text = train != null
-                        ? $"Топливо {train.fuel:0.#}/{root.Fuel.GetCapacity(train):0.#} · заправить за {price}"
-                        : "Заправка";
+                        ? Loc.T("station.refuel", train.fuel, root.Fuel.GetCapacity(train), price)
+                        : Loc.T("station.refuel_none");
             }
 
             long expandPrice = root.Wagons.GetExpandPrice(City.cityId);
-            if (expandLabel != null) expandLabel.text = $"+{root.Database.stationExpandSlots} мест за {expandPrice} $";
+            if (expandLabel != null) expandLabel.text = Loc.T("station.expand", root.Database.stationExpandSlots, expandPrice);
             if (expandButton != null) expandButton.interactable = root.Wallet.CanAfford(Currency.Dollars, expandPrice);
 
             if (offersHeader != null)
             {
                 int s = Mathf.CeilToInt(root.Wagons.SecondsToOfferRefresh);
-                offersHeader.Set($"<b>Купить вагон</b>  (новые через {s / 60}:{s % 60:00})");
+                offersHeader.Set(Loc.T("station.offers") + "  " + Loc.T("station.offers_refresh", $"{s / 60}:{s % 60:00}"));
             }
 
             // Доступность кнопок «Купить» и «Прицепить»
@@ -345,7 +350,6 @@ namespace TrainManager.UI
             {
                 if (row == null || row.button == null || !row.button.gameObject.activeSelf || row.buttonLabel == null) continue;
 
-                string b = row.buttonLabel.text;
                 if (row.action == "maintain")
                 {
                     row.button.interactable = root.Maintenance.CanMaintain(train, out _);
@@ -357,11 +361,11 @@ namespace TrainManager.UI
                     if (row.button2 != null) row.button2.interactable = root.Maintenance.CanRepair(train, true, out _);
                     continue;
                 }
-                if (row.serviceType == null && row.line == null && b.StartsWith("Купить") && offerIndex < offers.Count)
+                if (row.action == "offer" && offerIndex < offers.Count)
                     row.button.interactable = root.Wagons.CanBuy(offers[offerIndex++], train, out _);
-                else if (b == "Прицепить" && row.wagon != null)
+                else if (row.action == "attach" && row.wagon != null)
                     row.button.interactable = root.Wagons.CanTrainTake(train, root.Wagons.GetWagonType(row.wagon), City.cityId, out _);
-                else if (b == "Отцепить" && row.wagon != null)
+                else if (row.action == "detach" && row.wagon != null)
                     row.button.interactable = root.Wagons.GetStationUsedSlots(City.cityId) <
                                               root.Wagons.GetStationCapacity(City.cityId) &&
                                               root.Wagons.CanDetach(train, row.wagon, out _);
@@ -379,7 +383,7 @@ namespace TrainManager.UI
             if (prompt != null)
             {
                 long dc = root.Wallet.Coins - before, dd = root.Wallet.Dollars - beforeD;
-                prompt.Info(dd > 0 ? $"Подарок: {dd} $" : $"Подарок: {dc} монет");
+                prompt.Info(dd > 0 ? Loc.T("station.gift_dollars", dd) : Loc.T("station.gift_coins", dc));
             }
         }
 
@@ -397,7 +401,7 @@ namespace TrainManager.UI
             WagonData type = root.Database.FirstWagonOfKind(kind);
             if (type == null) return;
 
-            ListRow row = AddRow($"  {type.displayName}: {effect}", $"Купить {type.fixedPriceCoins}",
+            ListRow row = AddRow($"  {type.Name}: {effect}", Loc.T("common.buy_price", type.fixedPriceCoins),
                 () => root.Wagons.TryBuyService(type, TrainHere()));
             row.serviceType = type;
         }
@@ -405,14 +409,14 @@ namespace TrainManager.UI
         private string DescribeWagon(WagonInstance w)
         {
             WagonData type = root.Wagons.GetWagonType(w);
-            if (type != null && type.kind != WagonKind.Cargo) return type.displayName;
-            return $"→ {CityName(w.destinationCityId)} · доход {w.incomeCoins}";
+            if (type != null && type.kind != WagonKind.Cargo) return type.Name;
+            return Loc.T("station.wagon", CityName(w.destinationCityId), w.incomeCoins);
         }
 
         private string CityName(string cityId)
         {
             CityData c = root.Database.GetCity(cityId);
-            return c != null ? c.displayName : cityId;
+            return c != null ? c.Name : cityId;
         }
     }
 }

@@ -61,6 +61,8 @@ namespace TrainManager.Data
     {
         public string achievementId;
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «achievement.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("achievement." + achievementId, displayName);
         public AchievementStat stat;
         [UnityEngine.Min(1)] public long target = 1;
         public RewardData reward = new RewardData();

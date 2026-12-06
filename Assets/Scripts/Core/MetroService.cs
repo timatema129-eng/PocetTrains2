@@ -102,11 +102,11 @@ namespace TrainManager.Core
         public bool TryBuild(CityData city)
         {
             if (!CanBuild(city, out string reason)) { Debug.LogWarning($"[Metro] {reason}"); return false; }
-            if (!wallet.TrySpend(Currency.Coins, db.metroBuildCoins, $"метро {city.displayName}")) return false;
+            if (!wallet.TrySpend(Currency.Coins, db.metroBuildCoins, $"метро {city.Name}")) return false;
             var m = new MetroState { cityId = city.cityId };
             m.branches.Add(1);
             state.metros.Add(m);
-            Debug.Log($"[Metro] Построено метро в городе {city.displayName}");
+            Debug.Log($"[Metro] Построено метро в городе {city.Name}");
             events.RaiseMetroChanged(city.cityId);
             return true;
         }
@@ -130,7 +130,7 @@ namespace TrainManager.Core
         {
             if (!CanAddStation(city, branch, out string reason)) { Debug.LogWarning($"[Metro] {reason}"); return false; }
             MetroState m = Get(city);
-            if (!wallet.TrySpend(Currency.Coins, GetStationPrice(m), $"станция метро {city.displayName}")) return false;
+            if (!wallet.TrySpend(Currency.Coins, GetStationPrice(m), $"станция метро {city.Name}")) return false;
             m.branches[branch]++;
             events.RaiseMetroChanged(city.cityId);
             return true;
@@ -156,7 +156,7 @@ namespace TrainManager.Core
         {
             if (!CanAddBranch(city, out string reason)) { Debug.LogWarning($"[Metro] {reason}"); return false; }
             MetroState m = Get(city);
-            if (!wallet.TrySpend(Currency.Coins, GetBranchPrice(m), $"ветка метро {city.displayName}")) return false;
+            if (!wallet.TrySpend(Currency.Coins, GetBranchPrice(m), $"ветка метро {city.Name}")) return false;
             m.branches.Add(1); // новая ветка сразу с одной станцией
             events.RaiseMetroChanged(city.cityId);
             return true;
@@ -213,7 +213,7 @@ namespace TrainManager.Core
             long coins = (long)System.Math.Floor(m.pendingCoins);
             if (coins <= 0) return false;
             m.pendingCoins -= coins;
-            wallet.Add(Currency.Coins, coins, $"доход метро {city.displayName}");
+            wallet.Add(Currency.Coins, coins, $"доход метро {city.Name}");
             events.RaiseMetroChanged(city.cityId);
             return true;
         }
@@ -233,7 +233,7 @@ namespace TrainManager.Core
         {
             MetroState m = Get(city);
             long price = GetMaintenancePrice(m);
-            if (m == null || price <= 0 || !wallet.TrySpend(Currency.Coins, price, $"ТО метро {city.displayName}")) return false;
+            if (m == null || price <= 0 || !wallet.TrySpend(Currency.Coins, price, $"ТО метро {city.Name}")) return false;
             m.condition = 100f;
             events.RaiseMetroChanged(city.cityId);
             return true;
@@ -246,7 +246,7 @@ namespace TrainManager.Core
         {
             MetroState m = Get(city);
             if (m == null || m.condition > 0f) return false;
-            if (!wallet.TrySpend(Currency.Coins, GetRenewPrice(m), $"новые поезда метро {city.displayName}")) return false;
+            if (!wallet.TrySpend(Currency.Coins, GetRenewPrice(m), $"новые поезда метро {city.Name}")) return false;
             m.condition = 100f;
             events.RaiseMetroChanged(city.cityId);
             return true;

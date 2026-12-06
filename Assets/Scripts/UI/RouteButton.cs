@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -36,7 +37,7 @@ namespace TrainManager.UI
             float distance = root != null && root.IsReady ? root.Trains.GetRouteDistance(route) : -1f;
             label.text = distance > 0f
                 ? $"{route.DisplayName}\n({distance:0})"
-                : $"{route.DisplayName}\n(нет линии)";
+                : $"{route.DisplayName}\n({Loc.T("route.no_line")})";
         }
 
         private void Update()
