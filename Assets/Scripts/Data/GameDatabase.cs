@@ -207,18 +207,46 @@ namespace TrainManager.Data
         [Min(0)] public int bonusDollars = 1;
 
         [Header("Trip side view (только картинка)")]
-        public List<TripBiome> tripBiomes = new List<TripBiome>
+        [Tooltip("Локации вида сбоку. Выбор: сначала по линии (lineIds), потом по городу назначения участка (cityIds), потом по региону")]
+        public List<TripBiome> tripBiomes = DefaultTripBiomes();
+
+        [Tooltip("Облик вокзала и застройки по регионам/городам (вид сбоку)")]
+        public List<StationStyle> stationStyles = DefaultStationStyles();
+
+        [Tooltip("Достопримечательности городов: видны за вокзалом в виде сбоку")]
+        public List<CityLandmark> cityLandmarks = DefaultCityLandmarks();
+
+        /// <summary>Локации по умолчанию. Публичный — чтобы редактор мог добавить новые в старую базу.</summary>
+        public static List<TripBiome> DefaultTripBiomes() => new List<TripBiome>
         {
+            new TripBiome { biomeId = "underwater", displayName = "Подводный тоннель", underwater = true, decor = BiomeDecor.Seaweed,
+                skyColor = new Color(0.08f, 0.3f, 0.5f), hillsColor = new Color(0.1f, 0.38f, 0.55f),
+                groundColor = new Color(0.55f, 0.5f, 0.38f), decorColor = new Color(0.15f, 0.55f, 0.35f),
+                // Линии через проливы и моря. Лондон — Париж и Токио — Саппоро — настоящие подводные тоннели
+                lineIds = new List<string> { "london-paris", "london-brussels", "manchester-dublin", "edinburgh-reykjavik",
+                    "reykjavik-nuuk", "hamburg-copenhagen", "helsinki-tallinn", "seville-casablanca", "naples-tunis",
+                    "busan-fukuoka", "tokyo-sapporo", "surabaya-darwin", "singapore-jakarta", "chennai-colombo",
+                    "manila-hong_kong", "sydney-auckland", "wellington-christchurch", "miami-havana" } },
             new TripBiome { biomeId = "winter", displayName = "Зима", snow = true, decor = BiomeDecor.Trees,
                 skyColor = new Color(0.72f, 0.8f, 0.88f), hillsColor = new Color(0.85f, 0.88f, 0.92f),
                 groundColor = new Color(0.93f, 0.95f, 0.98f), decorColor = new Color(0.2f, 0.35f, 0.3f),
                 cityIds = new List<string> { "st_petersburg", "moscow", "kazan", "yekaterinburg", "omsk", "novosibirsk",
                     "irkutsk", "yakutsk", "khabarovsk", "reykjavik", "oslo", "stockholm", "helsinki", "anchorage" } },
+            new TripBiome { biomeId = "sahara", displayName = "Сахара", decor = BiomeDecor.Dunes,
+                skyColor = new Color(0.98f, 0.86f, 0.6f), hillsColor = new Color(0.93f, 0.72f, 0.4f),
+                groundColor = new Color(0.95f, 0.8f, 0.52f), decorColor = new Color(0.88f, 0.66f, 0.36f),
+                cityIds = new List<string> { "casablanca", "algiers", "tunis", "tripoli", "cairo", "alexandria",
+                    "khartoum", "ndjamena", "bamako", "dakar" } },
             new TripBiome { biomeId = "forest", displayName = "Лес", decor = BiomeDecor.Trees,
                 regionIds = new List<string> { "europe", "north_america" } },
             new TripBiome { biomeId = "desert", displayName = "Пустыня", decor = BiomeDecor.Cactus,
                 skyColor = new Color(0.95f, 0.85f, 0.6f), hillsColor = new Color(0.85f, 0.7f, 0.45f),
                 groundColor = new Color(0.9f, 0.78f, 0.5f), decorColor = new Color(0.35f, 0.55f, 0.3f),
+                cityIds = new List<string> { "riyadh", "jeddah", "dubai", "muscat", "baghdad", "tehran", "mashhad",
+                    "ashgabat", "karachi", "alice_springs", "phoenix", "salt_lake" } },
+            new TripBiome { biomeId = "savanna", displayName = "Саванна", decor = BiomeDecor.Acacia,
+                skyColor = new Color(0.62f, 0.8f, 0.95f), hillsColor = new Color(0.72f, 0.66f, 0.38f),
+                groundColor = new Color(0.82f, 0.72f, 0.4f), decorColor = new Color(0.3f, 0.4f, 0.18f),
                 regionIds = new List<string> { "africa" } },
             new TripBiome { biomeId = "steppe", displayName = "Степь и горы", decor = BiomeDecor.Rocks,
                 skyColor = new Color(0.6f, 0.75f, 0.9f), hillsColor = new Color(0.55f, 0.55f, 0.6f),
@@ -229,6 +257,80 @@ namespace TrainManager.Data
                 groundColor = new Color(0.35f, 0.65f, 0.3f), decorColor = new Color(0.1f, 0.45f, 0.2f),
                 regionIds = new List<string> { "south_america", "oceania" } },
         };
+
+        /// <summary>Облик вокзалов по умолчанию (цвета — черновик до арта).</summary>
+        public static List<StationStyle> DefaultStationStyles() => new List<StationStyle>
+        {
+            new StationStyle { styleId = "russian", displayName = "Русский",
+                buildingColor = new Color(0.93f, 0.88f, 0.75f), roofColor = new Color(0.25f, 0.5f, 0.38f),
+                skylineColor = new Color(0.6f, 0.62f, 0.68f), skylineHeight = new Vector2(70f, 150f),
+                cityIds = new List<string> { "st_petersburg", "moscow", "kazan", "volgograd", "rostov", "minsk", "kyiv",
+                    "odesa", "yekaterinburg", "omsk", "novosibirsk", "krasnoyarsk", "irkutsk", "yakutsk", "khabarovsk",
+                    "vladivostok", "magadan", "almaty", "astana", "tashkent" } },
+            new StationStyle { styleId = "oriental", displayName = "Восточный", domedRoof = true,
+                buildingColor = new Color(0.92f, 0.82f, 0.62f), roofColor = new Color(0.25f, 0.55f, 0.6f),
+                skylineColor = new Color(0.82f, 0.7f, 0.52f), skylineHeight = new Vector2(40f, 90f),
+                cityIds = new List<string> { "casablanca", "algiers", "tunis", "tripoli", "cairo", "alexandria", "khartoum",
+                    "istanbul", "ankara", "tel_aviv", "amman", "damascus", "baghdad", "riyadh", "jeddah", "dubai", "muscat",
+                    "tehran", "mashhad", "ashgabat", "baku", "yerevan", "tbilisi", "kabul", "karachi", "lahore" } },
+            new StationStyle { styleId = "latin", displayName = "Латиноамериканский",
+                buildingColor = new Color(0.95f, 0.75f, 0.45f), roofColor = new Color(0.75f, 0.35f, 0.22f),
+                skylineColor = new Color(0.85f, 0.6f, 0.55f), skylineHeight = new Vector2(40f, 100f),
+                cityIds = new List<string> { "havana", "monterrey", "guadalajara", "mexico_city", "guatemala", "panama" },
+                regionIds = new List<string> { "south_america" } },
+            new StationStyle { styleId = "european", displayName = "Европейский",
+                buildingColor = new Color(0.72f, 0.45f, 0.35f), roofColor = new Color(0.45f, 0.22f, 0.18f),
+                skylineColor = new Color(0.6f, 0.58f, 0.62f), skylineHeight = new Vector2(55f, 120f),
+                regionIds = new List<string> { "europe" } },
+            new StationStyle { styleId = "asian", displayName = "Азиатский",
+                buildingColor = new Color(0.85f, 0.3f, 0.25f), roofColor = new Color(0.2f, 0.22f, 0.25f),
+                skylineColor = new Color(0.55f, 0.6f, 0.7f), skylineHeight = new Vector2(80f, 190f),
+                regionIds = new List<string> { "asia" } },
+            new StationStyle { styleId = "african", displayName = "Африканский",
+                buildingColor = new Color(0.85f, 0.55f, 0.3f), roofColor = new Color(0.55f, 0.35f, 0.2f),
+                skylineColor = new Color(0.75f, 0.6f, 0.45f), skylineHeight = new Vector2(35f, 80f),
+                regionIds = new List<string> { "africa" } },
+            new StationStyle { styleId = "american", displayName = "Американский",
+                buildingColor = new Color(0.6f, 0.35f, 0.3f), roofColor = new Color(0.3f, 0.3f, 0.35f),
+                skylineColor = new Color(0.5f, 0.58f, 0.7f), skylineHeight = new Vector2(90f, 220f),
+                regionIds = new List<string> { "north_america" } },
+            new StationStyle { styleId = "oceanian", displayName = "Океанийский",
+                buildingColor = new Color(0.95f, 0.92f, 0.85f), roofColor = new Color(0.35f, 0.55f, 0.7f),
+                skylineColor = new Color(0.7f, 0.75f, 0.8f), skylineHeight = new Vector2(40f, 110f),
+                regionIds = new List<string> { "oceania" } },
+        };
+
+        /// <summary>Достопримечательности по умолчанию (первый набор, легко дополнить в инспекторе).</summary>
+        public static List<CityLandmark> DefaultCityLandmarks() => new List<CityLandmark>
+        {
+            Landmark("paris", "Эйфелева башня", LandmarkKind.LatticeTower, new Color(0.45f, 0.38f, 0.32f)),
+            Landmark("london", "Часовая башня", LandmarkKind.ClockTower, new Color(0.62f, 0.55f, 0.4f)),
+            Landmark("moscow", "Кремлёвские башни", LandmarkKind.KremlinTowers, new Color(0.7f, 0.2f, 0.18f)),
+            Landmark("rome", "Колизей", LandmarkKind.Colosseum, new Color(0.8f, 0.7f, 0.55f)),
+            Landmark("berlin", "Бранденбургские ворота", LandmarkKind.Gate, new Color(0.78f, 0.72f, 0.6f)),
+            Landmark("amsterdam", "Мельницы", LandmarkKind.Windmills, new Color(0.4f, 0.3f, 0.25f)),
+            Landmark("athens", "Храм с колоннами", LandmarkKind.Temple, new Color(0.88f, 0.85f, 0.78f)),
+            Landmark("istanbul", "Мечеть с минаретами", LandmarkKind.Mosque, new Color(0.6f, 0.6f, 0.65f)),
+            Landmark("cairo", "Пирамиды", LandmarkKind.Pyramids, new Color(0.85f, 0.7f, 0.45f)),
+            Landmark("cape_town", "Столовая гора", LandmarkKind.TableMountain, new Color(0.45f, 0.45f, 0.5f)),
+            Landmark("dubai", "Небоскрёб-игла", LandmarkKind.NeedleTower, new Color(0.65f, 0.72f, 0.8f)),
+            Landmark("delhi", "Дворец с куполом", LandmarkKind.DomePalace, new Color(0.92f, 0.9f, 0.86f)),
+            Landmark("beijing", "Пагода", LandmarkKind.Pagoda, new Color(0.72f, 0.2f, 0.18f)),
+            Landmark("shanghai", "Небоскрёбы", LandmarkKind.Skyscrapers, new Color(0.45f, 0.52f, 0.65f)),
+            Landmark("hong_kong", "Небоскрёбы", LandmarkKind.Skyscrapers, new Color(0.4f, 0.48f, 0.6f)),
+            Landmark("tokyo", "Гора Фудзи", LandmarkKind.Volcano, new Color(0.45f, 0.5f, 0.65f)),
+            Landmark("sydney", "Опера-«паруса»", LandmarkKind.OperaSails, new Color(0.95f, 0.95f, 0.92f)),
+            Landmark("new_york", "Статуя Свободы", LandmarkKind.Statue, new Color(0.45f, 0.7f, 0.62f)),
+            Landmark("chicago", "Небоскрёбы", LandmarkKind.Skyscrapers, new Color(0.35f, 0.38f, 0.45f)),
+            Landmark("san_francisco", "Красный мост", LandmarkKind.RedBridge, new Color(0.8f, 0.3f, 0.2f)),
+            Landmark("seattle", "Телебашня", LandmarkKind.TvTower, new Color(0.75f, 0.75f, 0.78f)),
+            Landmark("toronto", "Телебашня", LandmarkKind.TvTower, new Color(0.6f, 0.6f, 0.62f)),
+            Landmark("mexico_city", "Ступенчатая пирамида", LandmarkKind.StepPyramid, new Color(0.65f, 0.58f, 0.48f)),
+            Landmark("rio", "Статуя на горе", LandmarkKind.StatueOnHill, new Color(0.3f, 0.5f, 0.3f)),
+        };
+
+        private static CityLandmark Landmark(string cityId, string name, LandmarkKind kind, Color color) =>
+            new CityLandmark { cityId = cityId, displayName = name, kind = kind, color = color };
 
         [Header("Metro (поздняя игра; числа — черновик)")]
         public List<MetroTier> metroTiers = new List<MetroTier>
@@ -334,9 +436,23 @@ namespace TrainManager.Data
         }
 
         /// <summary>Локация вида сбоку для города: по городу, потом по региону, иначе «лес» (или первая в списке).</summary>
-        public TripBiome GetBiome(CityData city)
+        public TripBiome GetBiome(CityData city) => GetBiome(null, city);
+
+        /// <summary>
+        /// Локация вида сбоку для участка from → to: сначала по самой линии (lineIds), потом по городу to,
+        /// потом по его региону, иначе «лес» (или первая в списке).
+        /// </summary>
+        public TripBiome GetBiome(CityData from, CityData to)
         {
             if (tripBiomes == null || tripBiomes.Count == 0) return null;
+            if (from != null && to != null && from != to)
+            {
+                string ab = from.cityId + "-" + to.cityId;
+                string ba = to.cityId + "-" + from.cityId;
+                foreach (TripBiome b in tripBiomes)
+                    if (b != null && b.lineIds != null && (b.lineIds.Contains(ab) || b.lineIds.Contains(ba))) return b;
+            }
+            CityData city = to;
             if (city != null)
             {
                 foreach (TripBiome b in tripBiomes)
@@ -348,6 +464,32 @@ namespace TrainManager.Data
             foreach (TripBiome b in tripBiomes)
                 if (b != null && b.biomeId == "forest") return b;
             return tripBiomes[0];
+        }
+
+        /// <summary>Облик вокзала города: по городу, потом по региону, иначе «европейский» (или первый в списке).</summary>
+        public StationStyle GetStationStyle(CityData city)
+        {
+            if (stationStyles == null || stationStyles.Count == 0) return null;
+            if (city != null)
+            {
+                foreach (StationStyle s in stationStyles)
+                    if (s != null && s.cityIds != null && s.cityIds.Contains(city.cityId)) return s;
+                string regionId = city.region != null ? city.region.regionId : null;
+                foreach (StationStyle s in stationStyles)
+                    if (s != null && s.regionIds != null && regionId != null && s.regionIds.Contains(regionId)) return s;
+            }
+            foreach (StationStyle s in stationStyles)
+                if (s != null && s.styleId == "european") return s;
+            return stationStyles[0];
+        }
+
+        /// <summary>Достопримечательность города или null, если её нет.</summary>
+        public CityLandmark GetLandmark(CityData city)
+        {
+            if (city == null || cityLandmarks == null) return null;
+            foreach (CityLandmark l in cityLandmarks)
+                if (l != null && l.cityId == city.cityId) return l;
+            return null;
         }
 
         public MetroTier GetMetroTier(CityData city)

@@ -16,7 +16,11 @@ namespace TrainManager.UI
     /// Если у локации есть арт (TripBiome.background / decorSprites), рисуются картинки: панорама бежит по кругу
     /// (копии чередуются с зеркальными, поэтому стыков не видно), объекты вдоль дороги — спрайты.
     /// Поезд и вагоны — из арта модели (TrainData.sprite и спрайты вагонов). Чего нет — простые фигуры.
-    /// На логику не влияет.
+    /// Станции: у каждого города, где поезд останавливается, есть перрон, вокзал с табличкой, застройка
+    /// и достопримечательность (GameDatabase.stationStyles / cityLandmarks). Перед остановкой поезд плавно
+    /// тормозит, после неё трогается; на конечной стоит у вокзала. Локация выбирается по участку пути
+    /// (линия → город назначения → регион), есть подводный тоннель с пузырями.
+    /// На логику не влияет: время поездки, толчок и выгрузка не меняются.
     /// </summary>
     public class TripView : MonoBehaviour
     {
@@ -30,6 +34,9 @@ namespace TrainManager.UI
 
         [Tooltip("Пикселей в секунду бега земли на скорость поезда 50")]
         public float scrollPerSpeed50 = 220f;
+
+        [Tooltip("За сколько секунд до станции поезд начинает тормозить (и столько же разгоняется после неё)")]
+        public float brakeSeconds = 3f;
 
         private Button skipButton;
         private TMP_Text skipLabel;
@@ -54,6 +61,15 @@ namespace TrainManager.UI
         private bool smokes = true;
 
         private TripBiome biome;
+        private RectTransform stationRoot;
+        private RectTransform tunnelRoot;
+        private string stationCityId;
+        private bool stationVisible;
+        private float stationX;
+        private float speedFactor = 1f;
+        private readonly List<Image> decorCrowns = new List<Image>();
+        private static Sprite circleSprite;
+        private static Sprite triangleSprite;
         private Color curSky, curHills, curGround, curDecor;
         private string trainSignature;
         private float smokeTimer;
@@ -66,6 +82,9 @@ namespace TrainManager.UI
         private const float LocoHeight = 78f;
         private const float WagonHeight = 64f;
         private const float WagonGap = 4f;
+        // Станция занимает примерно [x − 700, x + 700] от точки, где останавливается локомотив
+        private const float StationHalfWidth = 700f;
+        private const float PlatformTop = RailY + 16f;
 
         private void Awake()
         {
@@ -125,6 +144,7 @@ namespace TrainManager.UI
         {
             trainSignature = null;
             biome = null;
+            stationCityId = null;
         }
 
         public void Open()
@@ -149,10 +169,11 @@ namespace TrainManager.UI
                 return;
             }
 
-            // Куда едет — от этого локация
+            // Какой участок — от этого локация (сначала сама линия, потом город назначения)
             root.Trains.GetPosition(train, out string fromId, out string toId, out float legT);
+            CityData from = root.Database.GetCity(fromId);
             CityData next = root.Database.GetCity(toId);
-            TripBiome target = root.Database.GetBiome(next);
+            TripBiome target = root.Database.GetBiome(from, next);
             if (target != biome)
             {
                 bool first = biome == null;
@@ -165,11 +186,14 @@ namespace TrainManager.UI
             bool moving = train.IsMoving;
             TrainData model = root.Trains.GetModel(train);
             float speed = moving && model != null ? TrainStats.Speed(train, model) : 0f;
-            float scroll = scrollPerSpeed50 * Mathf.Clamp(speed / 50f, 0.5f, 3f) * (moving ? 1f : 0f);
+            float baseScroll = scrollPerSpeed50 * Mathf.Clamp(speed / 50f, 0.5f, 3f) * (moving ? 1f : 0f);
+            PlaceStation(train, moving, baseScroll, fromId, toId);
+            float scroll = baseScroll * speedFactor;
             float dt = Time.unscaledDeltaTime;
             float width = stage.rect.width;
 
             Scroll(decor, scroll * dt, width);
+            HideDecorAtStation();
             Scroll(hillBumps, scroll * 0.3f * dt, width);
             UpdatePanorama(scroll * 0.3f * dt);
             UpdateSnow(dt, width);
@@ -178,9 +202,11 @@ namespace TrainManager.UI
 
             if (caption != null)
             {
+                CityData here = root.Database.GetCity(train.currentCityId);
                 string state = train.state == TrainState.Stranded ? "<color=#ff6060>" + Loc.T("train_state.Stranded") + "</color>"
+                    : moving && speedFactor < 1f && legT > 0.5f ? Loc.T("trip.approaching", next != null ? next.Name : "?")
                     : moving ? Loc.T("trip.progress", next != null ? next.Name : "?", legT * 100f, root.Trains.GetTripProgress(train) * 100f)
-                    : Loc.T("trip.at_station");
+                    : Loc.T("trip.at_station_named", here != null ? here.Name : "");
                 caption.text = $"{Loc.T("common.quoted", root.Trains.GetDisplayName(train))} {state} · {biome?.Name}";
             }
         }
@@ -212,6 +238,14 @@ namespace TrainManager.UI
             rail = MakeImage("Rail", stage, new Color(0.3f, 0.25f, 0.2f));
             Band(rail.rectTransform, RailY - 6f, 6f);
 
+            // Станция: за поездом, но перед землёй и холмами. Наполняется в BuildStation
+            var stationGo = new GameObject("Station", typeof(RectTransform));
+            stationGo.transform.SetParent(stage, false);
+            stationRoot = (RectTransform)stationGo.transform;
+            stationRoot.anchorMin = stationRoot.anchorMax = stationRoot.pivot = Vector2.zero;
+            stationRoot.sizeDelta = Vector2.zero;
+            stationGo.SetActive(false);
+
             for (int i = 0; i < 10; i++)
             {
                 Image d = MakeImage("Decor", stage, Color.green);
@@ -220,6 +254,16 @@ namespace TrainManager.UI
                 r.anchoredPosition = new Vector2(i * 140f + Random.Range(0f, 60f), Random.Range(20f, 80f));
                 decor.Add(r);
                 decorImages.Add(d);
+
+                // Крона для акаций: сам объект — ствол, крона — плоский овал сверху
+                Image crown = MakeImage("Crown", r, Color.green);
+                crown.sprite = Circle;
+                RectTransform cr = crown.rectTransform;
+                cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 1f);
+                cr.pivot = new Vector2(0.5f, 0.5f);
+                cr.anchoredPosition = Vector2.zero;
+                crown.gameObject.SetActive(false);
+                decorCrowns.Add(crown);
             }
 
             var trainGo = new GameObject("Train", typeof(RectTransform));
@@ -227,6 +271,16 @@ namespace TrainManager.UI
             trainRoot = (RectTransform)trainGo.transform;
             trainRoot.anchorMin = trainRoot.anchorMax = trainRoot.pivot = new Vector2(0f, 0f);
             trainRoot.anchoredPosition = new Vector2(0f, RailY);
+
+            // Стеклянная труба подводного тоннеля — поверх поезда, почти прозрачная
+            var tunnelGo = new GameObject("Tunnel", typeof(RectTransform));
+            tunnelGo.transform.SetParent(stage, false);
+            tunnelRoot = (RectTransform)tunnelGo.transform;
+            Stretch(tunnelRoot, 0f, 1f);
+            Band(MakeImage("Glass", tunnelRoot, new Color(0.75f, 0.92f, 1f, 0.12f)).rectTransform, RailY - 14f, 190f);
+            Band(MakeImage("RimTop", tunnelRoot, new Color(0.85f, 0.96f, 1f, 0.55f)).rectTransform, RailY + 176f, 5f);
+            Band(MakeImage("RimBottom", tunnelRoot, new Color(0.85f, 0.96f, 1f, 0.55f)).rectTransform, RailY - 14f, 5f);
+            tunnelGo.SetActive(false);
 
             for (int i = 0; i < 40; i++)
             {
@@ -254,6 +308,7 @@ namespace TrainManager.UI
                 Image img = decorImages[i];
                 if (artDecor)
                 {
+                    decorCrowns[i].gameObject.SetActive(false);
                     Sprite sp = RandomDecorSprite();
                     img.sprite = sp;
                     img.color = Color.white;
@@ -262,15 +317,33 @@ namespace TrainManager.UI
                     continue;
                 }
                 img.sprite = null;
+                decorCrowns[i].gameObject.SetActive(biome.decor == BiomeDecor.Acacia);
                 switch (biome.decor)
                 {
+                    case BiomeDecor.Dunes:
+                        img.sprite = Triangle;
+                        r.sizeDelta = new Vector2(Random.Range(160f, 280f), Random.Range(30f, 60f));
+                        break;
+                    case BiomeDecor.Seaweed: r.sizeDelta = new Vector2(Random.Range(8f, 14f), Random.Range(40f, 110f)); break;
+                    case BiomeDecor.Acacia:
+                        r.sizeDelta = new Vector2(Random.Range(7f, 10f), Random.Range(55f, 80f));
+                        decorCrowns[i].rectTransform.sizeDelta = new Vector2(Random.Range(80f, 120f), Random.Range(22f, 32f));
+                        break;
                     case BiomeDecor.Cactus: r.sizeDelta = new Vector2(Random.Range(14f, 22f), Random.Range(40f, 80f)); break;
                     case BiomeDecor.Rocks: r.sizeDelta = new Vector2(Random.Range(40f, 90f), Random.Range(20f, 45f)); break;
                     case BiomeDecor.Palms: r.sizeDelta = new Vector2(Random.Range(10f, 14f), Random.Range(90f, 140f)); break;
                     default: r.sizeDelta = new Vector2(Random.Range(26f, 40f), Random.Range(60f, 120f)); break;
                 }
             }
-            foreach (RectTransform s in snow) s.gameObject.SetActive(biome.snow);
+            // Пузыри под водой — те же частицы, что снег, только светлее, крупнее и летят вверх
+            foreach (RectTransform s in snow)
+            {
+                s.gameObject.SetActive(biome.snow || biome.underwater);
+                s.sizeDelta = biome.underwater ? new Vector2(9f, 9f) : new Vector2(5f, 5f);
+                Image img = s.GetComponent<Image>();
+                img.sprite = biome.underwater ? Circle : null;
+                img.color = biome.underwater ? new Color(0.85f, 0.97f, 1f, 0.6f) : Color.white;
+            }
         }
 
         private Sprite RandomDecorSprite()
@@ -386,7 +459,10 @@ namespace TrainManager.UI
             foreach (RectTransform b in hillBumps) b.GetComponent<Image>().color = curHills;
             ground.color = curGround;
             if (!artDecor)
+            {
                 foreach (Image d in decorImages) d.color = curDecor;
+                foreach (Image c in decorCrowns) c.color = curDecor;
+            }
         }
 
         private static void Scroll(List<RectTransform> items, float dx, float width)
@@ -402,8 +478,21 @@ namespace TrainManager.UI
 
         private void UpdateSnow(float dt, float width)
         {
-            if (biome == null || !biome.snow) return;
+            if (biome == null) return;
+            if (tunnelRoot != null) tunnelRoot.gameObject.SetActive(biome.underwater && !stationVisible);
             float height = stage.rect.height;
+            if (biome.underwater)
+            {
+                foreach (RectTransform r in snow)
+                {
+                    Vector2 p = r.anchoredPosition + new Vector2(-20f + Mathf.Sin(r.anchoredPosition.y * 0.05f) * 10f, 70f) * dt;
+                    if (p.y > height) p = new Vector2(Random.Range(0f, width + 100f), 0f);
+                    if (p.x < 0f) p.x += width;
+                    r.anchoredPosition = p;
+                }
+                return;
+            }
+            if (!biome.snow) return;
             foreach (RectTransform r in snow)
             {
                 Vector2 p = r.anchoredPosition + new Vector2(-40f, -60f) * dt;
@@ -575,6 +664,385 @@ namespace TrainManager.UI
             smoke.Add(puff);
             smokeVel.Add(new Vector2(-scroll * 0.6f + Random.Range(-10f, 10f), Random.Range(50f, 80f)));
             smokeAge.Add(0f);
+        }
+
+        // ================= Станция =================
+
+        /// <summary>
+        /// Где сейчас станция и с какой долей скорости едет поезд.
+        /// Перед остановкой поезд тормозит до нуля за brakeSeconds, после неё столько же разгоняется.
+        /// Путь при торможении считается от оставшегося времени, поэтому поезд встаёт ровно у перрона
+        /// в момент прибытия по логике игры.
+        /// </summary>
+        private void PlaceStation(TrainInstance train, bool moving, float baseScroll, string fromId, string toId)
+        {
+            speedFactor = 1f;
+            string cityId = null;
+            float offset = 0f;
+
+            if (train.state == TrainState.Stranded)
+            {
+                speedFactor = 0f; // стоит на линии — станции рядом нет
+            }
+            else if (!moving)
+            {
+                cityId = train.currentCityId;
+            }
+            else if (root.Trains.GetLegTiming(train, out float sinceStart, out float toEnd))
+            {
+                float brake = Mathf.Max(0.05f, Mathf.Min(brakeSeconds, (sinceStart + toEnd) * 0.3f));
+                speedFactor = Mathf.Clamp01(Mathf.Min(sinceStart, toEnd) / brake);
+                float ahead = baseScroll * BrakeDistance(toEnd, brake);
+                float behind = baseScroll * BrakeDistance(sinceStart, brake);
+                if (ahead <= behind) { cityId = toId; offset = ahead; }
+                else { cityId = fromId; offset = -behind; }
+            }
+
+            float width = stage.rect.width;
+            float anchorX = width * 0.62f;
+            float x = anchorX + offset;
+            stationVisible = !string.IsNullOrEmpty(cityId)
+                && x - StationHalfWidth < width && x + StationHalfWidth > 0f;
+            if (stationVisible && cityId != stationCityId) BuildStation(cityId);
+            if (stationRoot.gameObject.activeSelf != stationVisible) stationRoot.gameObject.SetActive(stationVisible);
+            if (stationVisible) stationRoot.anchoredPosition = new Vector2(x, 0f);
+            stationX = x;
+        }
+
+        /// <summary>Путь за время t при торможении (или разгоне) за brake секунд, в долях полной скорости × секунды.</summary>
+        private static float BrakeDistance(float t, float brake) =>
+            t >= brake ? t - brake * 0.5f : t * t / (2f * brake);
+
+        /// <summary>Деревья, кактусы и т. п. не растут на перроне.</summary>
+        private void HideDecorAtStation()
+        {
+            foreach (RectTransform r in decor)
+            {
+                float left = r.anchoredPosition.x;
+                float right = left + r.sizeDelta.x;
+                bool onStation = stationVisible && right > stationX - 520f && left < stationX + 300f;
+                if (r.gameObject.activeSelf == onStation) r.gameObject.SetActive(!onStation);
+            }
+        }
+
+        /// <summary>
+        /// Собрать станцию города: застройка сзади, достопримечательность, вокзал с табличкой, перрон, фонари.
+        /// x = 0 — место, где останавливается локомотив; вагоны стоят левее.
+        /// </summary>
+        private void BuildStation(string cityId)
+        {
+            stationCityId = cityId;
+            for (int i = stationRoot.childCount - 1; i >= 0; i--) Destroy(stationRoot.GetChild(i).gameObject);
+
+            CityData city = root.Database.GetCity(cityId);
+            StationStyle style = root.Database.GetStationStyle(city) ?? new StationStyle();
+            CityLandmark landmark = root.Database.GetLandmark(city);
+            var rng = new System.Random(StableHash(cityId)); // у города всегда одна и та же застройка
+
+            // Застройка на заднем плане
+            if (style.skylineSprite != null)
+            {
+                Image sk = Shape(stationRoot, style.skylineSprite, Color.white, 0f, GroundHeight, StationHalfWidth * 2f, style.skylineHeight.y);
+                sk.preserveAspect = false;
+            }
+            else
+            {
+                float x = -StationHalfWidth;
+                while (x < StationHalfWidth)
+                {
+                    float w = 50f + (float)rng.NextDouble() * 60f;
+                    float h = Mathf.Lerp(style.skylineHeight.x, style.skylineHeight.y, (float)rng.NextDouble());
+                    float tint = ((float)rng.NextDouble() - 0.5f) * 0.12f;
+                    Color c = new Color(style.skylineColor.r + tint, style.skylineColor.g + tint, style.skylineColor.b + tint);
+                    Shape(stationRoot, null, c, x + w * 0.5f, GroundHeight, w, h);
+                    x += w + (float)rng.NextDouble() * 12f;
+                }
+            }
+
+            // Достопримечательность справа от вокзала
+            if (landmark != null) BuildLandmark(landmark, 380f, GroundHeight);
+
+            // Вокзал
+            const float bodyX = -170f, bodyW = 300f, bodyH = 120f;
+            if (style.stationSprite != null)
+            {
+                Image st = Shape(stationRoot, style.stationSprite, Color.white, bodyX, PlatformTop, bodyW + 40f, bodyH + 60f);
+                st.preserveAspect = true;
+            }
+            else
+            {
+                if (style.domedRoof) Shape(stationRoot, Circle, style.roofColor, bodyX, PlatformTop + bodyH - 60f, 150f, 120f);
+                else Shape(stationRoot, Triangle, style.roofColor, bodyX, PlatformTop + bodyH, bodyW + 30f, 50f);
+                Shape(stationRoot, null, style.buildingColor, bodyX, PlatformTop, bodyW, bodyH);
+                Color window = new Color(0.95f, 0.9f, 0.65f);
+                for (int i = 0; i < 4; i++)
+                {
+                    float wx = bodyX - bodyW * 0.5f + 40f + i * 73f;
+                    if (i == 2) continue; // место под дверь
+                    Shape(stationRoot, null, window, wx, PlatformTop + 30f, 30f, 40f);
+                }
+                Shape(stationRoot, null, style.roofColor, bodyX - bodyW * 0.5f + 40f + 2 * 73f, PlatformTop, 34f, 62f);
+            }
+
+            // Табличка с названием города
+            Shape(stationRoot, null, new Color(0.12f, 0.2f, 0.4f), bodyX, PlatformTop + bodyH - 36f, 220f, 30f);
+            MakeLabel(city != null ? city.Name : cityId, bodyX, PlatformTop + bodyH - 36f, 210f, 30f);
+
+            // Перрон и фонари
+            Shape(stationRoot, null, style.platformColor, -100f, RailY, 760f, 16f);
+            Shape(stationRoot, null, new Color(0.95f, 0.8f, 0.2f), -100f, PlatformTop - 4f, 760f, 4f);
+            foreach (float lx in new[] { -430f, 20f, 230f })
+            {
+                Shape(stationRoot, null, new Color(0.2f, 0.2f, 0.22f), lx, PlatformTop, 5f, 90f);
+                Shape(stationRoot, Circle, new Color(1f, 0.92f, 0.6f), lx, PlatformTop + 84f, 14f, 14f);
+            }
+        }
+
+        private void MakeLabel(string text, float x, float y, float w, float h)
+        {
+            var go = new GameObject("CityName", typeof(RectTransform));
+            go.transform.SetParent(stationRoot, false);
+            var label = go.AddComponent<TextMeshProUGUI>();
+            if (caption != null) label.font = caption.font;
+            label.text = text;
+            label.color = Color.white;
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 10f;
+            label.fontSizeMax = 22f;
+            label.raycastTarget = false;
+            RectTransform r = label.rectTransform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(0.5f, 0f);
+            r.anchoredPosition = new Vector2(x, y);
+            r.sizeDelta = new Vector2(w, h);
+        }
+
+        /// <summary>Достопримечательность: картинка, если есть, иначе силуэт из простых фигур. (x, y) — низ по центру.</summary>
+        private void BuildLandmark(CityLandmark lm, float x, float y)
+        {
+            if (lm.sprite != null)
+            {
+                const float artHeight = 240f;
+                Shape(stationRoot, lm.sprite, Color.white, x, y, artHeight * lm.sprite.rect.width / lm.sprite.rect.height, artHeight);
+                return;
+            }
+
+            Color c = lm.color;
+            Color dark = new Color(c.r * 0.78f, c.g * 0.78f, c.b * 0.78f);
+            Color light = new Color(0.97f, 0.95f, 0.85f);
+            Color gold = new Color(0.95f, 0.8f, 0.3f);
+            Transform p = stationRoot;
+            Image R(float ox, float oy, float ow, float oh, Color oc) => Shape(p, null, oc, x + ox, y + oy, ow, oh);
+            Image T(float ox, float oy, float ow, float oh, Color oc) => Shape(p, Triangle, oc, x + ox, y + oy, ow, oh);
+            Image C(float ox, float oy, float ow, float oh, Color oc) => Shape(p, Circle, oc, x + ox, y + oy, ow, oh);
+
+            switch (lm.kind)
+            {
+                case LandmarkKind.LatticeTower:
+                    T(0f, 0f, 140f, 130f, c);
+                    T(0f, 95f, 70f, 170f, c);
+                    R(0f, 70f, 90f, 8f, dark);
+                    R(0f, 150f, 50f, 6f, dark);
+                    R(0f, 255f, 4f, 30f, c);
+                    break;
+                case LandmarkKind.ClockTower:
+                    R(0f, 0f, 54f, 220f, c);
+                    C(0f, 160f, 38f, 38f, light);
+                    T(0f, 220f, 64f, 55f, dark);
+                    R(0f, 270f, 4f, 20f, dark);
+                    break;
+                case LandmarkKind.KremlinTowers:
+                    R(-280f, 0f, 520f, 50f, c); // стена
+                    foreach (float tx in new[] { -200f, 0f, 160f })
+                    {
+                        float th = tx == 0f ? 190f : 140f;
+                        R(tx, 0f, 40f, th, c);
+                        T(tx, th, 50f, 70f, new Color(0.2f, 0.45f, 0.3f));
+                        C(tx, th + 66f, 10f, 10f, new Color(0.9f, 0.15f, 0.15f));
+                    }
+                    break;
+                case LandmarkKind.Colosseum:
+                    R(0f, 0f, 280f, 120f, c);
+                    R(-70f, 120f, 140f, 20f, c);
+                    for (int row = 0; row < 3; row++)
+                        for (int i = 0; i < 8; i++)
+                            R(-122f + i * 35f, 12f + row * 36f, 18f, 24f, dark);
+                    break;
+                case LandmarkKind.Gate:
+                    for (int i = 0; i < 6; i++) R(-100f + i * 40f, 0f, 14f, 110f, c);
+                    R(0f, 110f, 230f, 30f, c);
+                    R(0f, 140f, 50f, 22f, dark);
+                    break;
+                case LandmarkKind.Windmills:
+                    foreach (float mx in new[] { -80f, 80f })
+                    {
+                        R(mx, 0f, 38f, 100f, c);
+                        T(mx, 100f, 50f, 30f, dark);
+                        Shape(p, null, light, x + mx, y + 108f, 8f, 120f, 40f, 0.5f);
+                        Shape(p, null, light, x + mx, y + 108f, 8f, 120f, -50f, 0.5f);
+                    }
+                    break;
+                case LandmarkKind.Temple:
+                    R(0f, 0f, 250f, 16f, c);
+                    for (int i = 0; i < 7; i++) R(-108f + i * 36f, 16f, 14f, 90f, c);
+                    R(0f, 106f, 250f, 16f, c);
+                    T(0f, 122f, 260f, 40f, c);
+                    break;
+                case LandmarkKind.Mosque:
+                    C(0f, 30f, 150f, 150f, c);
+                    R(0f, 0f, 190f, 95f, c);
+                    C(0f, 175f, 10f, 10f, gold);
+                    foreach (float mx in new[] { -150f, -120f, 120f, 150f })
+                    {
+                        float mh = Mathf.Abs(mx) > 130f ? 190f : 210f;
+                        R(mx, 0f, 12f, mh, c);
+                        T(mx, mh, 16f, 40f, dark);
+                    }
+                    break;
+                case LandmarkKind.Pyramids:
+                    T(-150f, 0f, 130f, 85f, dark);
+                    T(160f, 0f, 190f, 125f, dark);
+                    T(0f, 0f, 260f, 175f, c);
+                    break;
+                case LandmarkKind.TableMountain:
+                    T(-170f, 0f, 160f, 130f, c);
+                    T(170f, 0f, 160f, 130f, c);
+                    R(0f, 0f, 340f, 130f, c);
+                    break;
+                case LandmarkKind.NeedleTower:
+                    R(0f, 0f, 54f, 200f, c);
+                    R(0f, 200f, 38f, 80f, c);
+                    R(0f, 280f, 22f, 50f, c);
+                    R(0f, 330f, 6f, 50f, dark);
+                    break;
+                case LandmarkKind.DomePalace:
+                    C(0f, 40f, 130f, 130f, c);
+                    R(0f, 0f, 220f, 95f, c);
+                    C(0f, 168f, 10f, 14f, gold);
+                    foreach (float mx in new[] { -135f, 135f })
+                    {
+                        R(mx, 0f, 12f, 160f, c);
+                        C(mx, 156f, 18f, 18f, c);
+                    }
+                    break;
+                case LandmarkKind.Pagoda:
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float pw = 130f - i * 20f;
+                        R(0f, i * 44f, pw, 30f, c);
+                        T(0f, i * 44f + 26f, pw + 50f, 20f, dark);
+                    }
+                    R(0f, 5 * 44f, 5f, 30f, dark);
+                    break;
+                case LandmarkKind.Skyscrapers:
+                    {
+                        float[] heights = { 190f, 300f, 240f, 330f, 210f };
+                        for (int i = 0; i < heights.Length; i++)
+                        {
+                            Color col = i % 2 == 0 ? c : dark;
+                            R(-130f + i * 62f, 0f, 50f, heights[i], col);
+                        }
+                        R(-130f + 3 * 62f, 330f, 5f, 40f, dark);
+                    }
+                    break;
+                case LandmarkKind.Volcano:
+                    T(0f, 0f, 440f, 230f, c);
+                    T(0f, 160f, 136f, 70f, light);
+                    break;
+                case LandmarkKind.OperaSails:
+                    R(0f, 0f, 300f, 22f, dark);
+                    Shape(p, Triangle, c, x - 90f, y + 22f, 90f, 100f, 12f);
+                    Shape(p, Triangle, c, x - 20f, y + 22f, 110f, 140f, 12f);
+                    Shape(p, Triangle, c, x + 60f, y + 22f, 90f, 110f, 12f);
+                    Shape(p, Triangle, c, x + 120f, y + 22f, 60f, 70f, 12f);
+                    break;
+                case LandmarkKind.Statue:
+                    R(0f, 0f, 70f, 90f, new Color(0.6f, 0.55f, 0.45f));
+                    R(0f, 90f, 46f, 26f, new Color(0.6f, 0.55f, 0.45f));
+                    T(0f, 116f, 50f, 110f, c);
+                    C(0f, 218f, 24f, 24f, c);
+                    R(20f, 200f, 8f, 56f, c);
+                    C(20f, 254f, 14f, 18f, gold);
+                    break;
+                case LandmarkKind.RedBridge:
+                    R(0f, 50f, 560f, 12f, c);
+                    foreach (float tx in new[] { -150f, 150f })
+                    {
+                        R(tx, 0f, 18f, 210f, c);
+                        Shape(p, null, c, x + tx - 75f, y + 135f, 4f, 170f, -60f, 0.5f);
+                        Shape(p, null, c, x + tx + 75f, y + 135f, 4f, 170f, 60f, 0.5f);
+                    }
+                    break;
+                case LandmarkKind.TvTower:
+                    R(0f, 0f, 16f, 280f, c);
+                    C(0f, 190f, 64f, 30f, c);
+                    R(0f, 280f, 4f, 70f, dark);
+                    break;
+                case LandmarkKind.StepPyramid:
+                    for (int i = 0; i < 5; i++) R(0f, i * 30f, 250f - i * 42f, 30f, i % 2 == 0 ? c : dark);
+                    R(0f, 150f, 50f, 34f, dark);
+                    break;
+                case LandmarkKind.StatueOnHill:
+                    T(0f, 0f, 380f, 180f, c);
+                    R(0f, 176f, 10f, 64f, light);
+                    R(0f, 222f, 64f, 8f, light);
+                    C(0f, 238f, 12f, 12f, light);
+                    break;
+            }
+        }
+
+        private static int StableHash(string s)
+        {
+            int h = 17;
+            if (s != null) foreach (char ch in s) h = unchecked(h * 31 + ch);
+            return h;
+        }
+
+        /// <summary>Фигура в группе: (x, y) — низ по центру (или центр, если pivotY = 0.5), поворот в градусах.</summary>
+        private static Image Shape(Transform parent, Sprite sprite, Color color, float x, float y, float w, float h,
+            float rotation = 0f, float pivotY = 0f)
+        {
+            Image img = MakeImage("Shape", parent, color);
+            img.sprite = sprite;
+            RectTransform r = img.rectTransform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = new Vector2(0.5f, pivotY);
+            r.anchoredPosition = new Vector2(x, y);
+            r.sizeDelta = new Vector2(w, h);
+            if (rotation != 0f) r.localRotation = Quaternion.Euler(0f, 0f, rotation);
+            return img;
+        }
+
+        /// <summary>Круг (овал) для куполов, крон, пузырей — рисуется из кода, арт не нужен.</summary>
+        private static Sprite Circle => circleSprite != null ? circleSprite : circleSprite = MakeShapeSprite(false);
+
+        /// <summary>Треугольник вершиной вверх: крыши, пирамиды, горы, барханы.</summary>
+        private static Sprite Triangle => triangleSprite != null ? triangleSprite : triangleSprite = MakeShapeSprite(true);
+
+        private static Sprite MakeShapeSprite(bool triangle)
+        {
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float fx = x + 0.5f, fy = y + 0.5f;
+                    bool inside;
+                    if (triangle)
+                        inside = Mathf.Abs(fx - size * 0.5f) <= (size - fy) * 0.5f;
+                    else
+                    {
+                        float dx = fx - size * 0.5f, dy = fy - size * 0.5f;
+                        inside = dx * dx + dy * dy <= size * size * 0.25f;
+                    }
+                    pixels[y * size + x] = inside ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
         // ================= Помощники =================

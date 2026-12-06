@@ -1043,11 +1043,44 @@ namespace TrainManager.EditorTools
         }
 
         /// <summary>
+        /// В старую базу (создана до станций и новых локаций) добавляет недостающие локации по умолчанию:
+        /// подводный тоннель, Сахару, саванну. Пустыня раньше стояла на всю Африку — теперь Африка у саванны и Сахары,
+        /// а пустыня — Ближний Восток и т. п. Списки станций и достопримечательностей новая база получает сама.
+        /// </summary>
+        private static void AddMissingTripBiomes(GameDatabase database)
+        {
+            if (database.tripBiomes == null) database.tripBiomes = new System.Collections.Generic.List<TripBiome>();
+            var defaults = GameDatabase.DefaultTripBiomes();
+            bool addedAfrica = false;
+            foreach (TripBiome def in defaults)
+            {
+                if (database.tripBiomes.Exists(b => b != null && b.biomeId == def.biomeId)) continue;
+                database.tripBiomes.Add(def);
+                if (def.biomeId == "savanna" || def.biomeId == "sahara") addedAfrica = true;
+            }
+            if (addedAfrica)
+            {
+                TripBiome desert = database.tripBiomes.Find(b => b != null && b.biomeId == "desert");
+                TripBiome desertDefault = defaults.Find(b => b.biomeId == "desert");
+                if (desert != null && desertDefault != null && desert.regionIds != null && desert.regionIds.Contains("africa"))
+                {
+                    desert.regionIds = new System.Collections.Generic.List<string>(desertDefault.regionIds);
+                    desert.cityIds = new System.Collections.Generic.List<string>(desertDefault.cityIds);
+                }
+            }
+            if (database.stationStyles == null || database.stationStyles.Count == 0)
+                database.stationStyles = GameDatabase.DefaultStationStyles();
+            if (database.cityLandmarks == null || database.cityLandmarks.Count == 0)
+                database.cityLandmarks = GameDatabase.DefaultCityLandmarks();
+        }
+
+        /// <summary>
         /// Арт вида сбоку: лесная панорама и объекты вдоль дороги (ёлка, куст, камень, пень) — для «Леса»;
         /// камень и пень — для «Степи и гор». Остальные локации пока рисуются фигурами. Только пустые поля.
         /// </summary>
         private static void AssignTripArt(GameDatabase database)
         {
+            AddMissingTripBiomes(database);
             if (database.tripBiomes == null) return;
             Sprite tree = LoadSprite(TripArt + "Decor/tree.png", 256);
             Sprite bush = LoadSprite(TripArt + "Decor/bush.png", 256);

@@ -254,3 +254,6 @@ biome.steppe	Степь и горы	Steppe and mountains	Estepa y montañas	Este
 biome.tropics	Тропики	Tropics	Trópico	Trópicos	Tropen	Tropiques	Tropici	Tropikler	Tropiki	Тропіки	Tropis	Nhiệt đới	熱帯	열대	热带
 metro_tier.mega	мегаполис	megacity	megaciudad	megalópole	Megastadt	mégapole	megalopoli	megakent	megamiasto	мегаполіс	megapolitan	siêu đô thị	メガシティ	메가시티	特大城市
 metro_tier.big	крупный город	big city	gran ciudad	cidade grande	Großstadt	grande ville	grande città	büyük şehir	duże miasto	велике місто	kota besar	thành phố lớn	大都市	대도시	大城市
+biome.underwater	Подводный тоннель	Undersea tunnel	Túnel submarino	Túnel submarino	Unterwassertunnel	Tunnel sous-marin	Tunnel sottomarino	Denizaltı tüneli	Tunel podmorski	Підводний тунель	Terowongan bawah laut	Đường hầm dưới biển	海底トンネル	해저 터널	海底隧道
+biome.sahara	Сахара	Sahara	Sáhara	Saara	Sahara	Sahara	Sahara	Sahra	Sahara	Сахара	Sahara	Sahara	サハラ	사하라	撒哈拉
+biome.savanna	Саванна	Savanna	Sabana	Savana	Savanne	Savane	Savana	Savan	Sawanna	Савана	Sabana	Thảo nguyên xavan	サバンナ	사바나	稀树草原
