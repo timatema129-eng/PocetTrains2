@@ -96,7 +96,16 @@ namespace TrainManager.UI
                 row.gameObject.SetActive(true);
                 row.Set(Describe(train), "Показать", () => Show(id));
                 if (train.IsMoving)
+                {
+                    // Мгновенно доехать за доллары (1 $ за минуту пути)
                     row.SetSecond(SkipLabel(train), () => root.Trains.TrySkipTrip(root.State.FindTrain(id)));
+                    if (row.button2Label != null)
+                    {
+                        row.button2Label.enableAutoSizing = true;
+                        row.button2Label.fontSizeMin = 12f;
+                        row.button2Label.fontSizeMax = 20f;
+                    }
+                }
                 else if (train.state == TrainState.Stranded)
                     row.SetSecond($"Буксир {root.Maintenance.GetTowPrice(train)}", () => root.Maintenance.TryTow(root.State.FindTrain(id)));
                 else
@@ -125,8 +134,8 @@ namespace TrainManager.UI
             gameObject.SetActive(false);
         }
 
-        /// <summary>Подпись кнопки мгновенного прибытия: «Прибыть сейчас 3 $».</summary>
-        private string SkipLabel(TrainInstance train) => $"Прибыть сейчас {root.Trains.GetSkipPrice(train)} $";
+        /// <summary>Подпись кнопки мгновенного прибытия: «Сразу 3 $» (кнопка узкая).</summary>
+        private string SkipLabel(TrainInstance train) => $"Сразу {root.Trains.GetSkipPrice(train)} $";
 
         private string Describe(TrainInstance train)
         {
