@@ -51,6 +51,8 @@ namespace TrainManager.Trains
         private readonly List<Vector2> path = new List<Vector2>();
 
         private RectTransform outlines, fills, chevrons, heads;
+        /// <summary>Куда кладутся модельки поездов (свой Canvas, см. EnsureOwnCanvas).</summary>
+        private RectTransform modelsLayer;
         private readonly List<Image> outlinePool = new List<Image>();
         private readonly List<Image> fillPool = new List<Image>();
         private readonly List<Image> chevronPool = new List<Image>();
@@ -61,6 +63,7 @@ namespace TrainManager.Trains
         {
             if (template != null) template.gameObject.SetActive(false);
             EnsureRouteLayer();
+            EnsureModelsLayer();
         }
 
         private void LateUpdate()
@@ -103,21 +106,26 @@ namespace TrainManager.Trains
         /// <summary>Новые поезда — новые модельки, удалённые — убрать.</summary>
         private void SyncViews()
         {
-            foreach (TrainInstance train in root.State.trains)
+            var trains = root.State.trains;
+            for (int i = 0; i < trains.Count; i++)
             {
-                if (views.ContainsKey(train.instanceId)) continue;
+                TrainInstance train = trains[i];
+                if (train == null || train.instanceId == null || views.ContainsKey(train.instanceId)) continue;
 
-                TrainView view = Instantiate(template, template.transform.parent);
+                TrainView view = Instantiate(template, modelsLayer != null ? modelsLayer : template.transform.parent);
                 view.name = "Train_" + train.instanceId;
                 view.root = root;
                 view.map = map;
                 view.trainId = train.instanceId;
                 TrainData model = root.Trains.GetModel(train);
-                Image image = view.GetComponent<Image>();
+                Image image = view.Image;
                 if (image != null && model != null && model.sprite != null) image.sprite = model.sprite;
                 views.Add(train.instanceId, view);
             }
 
+            // Все поезда уже есть в views; лишние модельки бывают, только если views больше — тогда ищем удалённые.
+            // Раньше это была проверка «каждый с каждым» каждый кадр (40 × 40 сравнений строк).
+            if (views.Count <= trains.Count) return;
             List<string> gone = null;
             foreach (var pair in views)
                 if (root.State.FindTrain(pair.Key) == null) (gone ??= new List<string>()).Add(pair.Key);
@@ -134,7 +142,7 @@ namespace TrainManager.Trains
             root.Trains.GetPosition(train, out string fromId, out string toId, out float t);
             if (!map.TryGetStationPosition(fromId, out Vector2 from) || !map.TryGetStationPosition(toId, out Vector2 to))
             {
-                view.gameObject.SetActive(false);
+                SetVisible(view, false);
                 return;
             }
 
@@ -155,11 +163,11 @@ namespace TrainManager.Trains
             // ---- Моделька: только при сильном приближении ----
             if (!showModels)
             {
-                view.gameObject.SetActive(false);
+                SetVisible(view, false);
                 return;
             }
 
-            view.gameObject.SetActive(true);
+            SetVisible(view, true);
             RectTransform rect = view.Rect;
             Vector2 size = rect.sizeDelta;
             float gap = 4f;
@@ -183,8 +191,13 @@ namespace TrainManager.Trains
             float flip = onTheWay && dir.x > 0.01f ? -1f : 1f;
             rect.localScale = new Vector3(flip, 1f, 1f);
 
-            Image image = view.GetComponent<Image>();
+            Image image = view.Image;
             if (image != null) image.color = isSelected ? selectedColor : stranded ? strandedColor : normalColor;
+        }
+
+        private static void SetVisible(TrainView view, bool visible)
+        {
+            if (view.gameObject.activeSelf != visible) view.gameObject.SetActive(visible);
         }
 
         /// <summary>Первое свободное место: base, base+step, base−step, base+2step … (alternate) или base+k·step.</summary>
@@ -365,6 +378,40 @@ namespace TrainManager.Trains
             fills = Child("Fills");
             chevrons = Child("Chevrons");
             heads = Child("Heads");
+            EnsureOwnCanvas(routeLayer.gameObject);
+        }
+
+        /// <summary>
+        /// Слой моделек поездов: на месте шаблона (над станциями), со своим Canvas.
+        /// </summary>
+        private void EnsureModelsLayer()
+        {
+            if (template == null) return;
+            Transform parent = template.transform.parent;
+            Transform existing = parent.Find("TrainModels");
+            if (existing != null)
+            {
+                modelsLayer = (RectTransform)existing;
+            }
+            else
+            {
+                var go = new GameObject("TrainModels", typeof(RectTransform));
+                go.transform.SetParent(parent, false);
+                go.transform.SetSiblingIndex(template.transform.GetSiblingIndex() + 1);
+                modelsLayer = (RectTransform)go.transform;
+            }
+            EnsureOwnCanvas(modelsLayer.gameObject);
+        }
+
+        /// <summary>
+        /// Отдельный (вложенный) Canvas для того, что двигается каждый кадр. Без него каждое движение стрелочки
+        /// заставляет Unity пересобирать весь Canvas: карту с сотнями линий и станций, подписи и окна.
+        /// С ним пересобираются только маршруты и поезда. Нажатия этим слоям не нужны (raycastTarget выключен),
+        /// поэтому GraphicRaycaster не добавляем — клики по станциям и линиям работают как раньше.
+        /// </summary>
+        private static void EnsureOwnCanvas(GameObject go)
+        {
+            if (go.GetComponent<Canvas>() == null) go.AddComponent<Canvas>();
         }
 
         private RectTransform Child(string name)

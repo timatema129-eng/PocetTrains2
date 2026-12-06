@@ -49,6 +49,10 @@ namespace TrainManager.UI
         private void Update()
         {
             if (root == null || !root.IsReady) return;
+            // Подпись списка (строка из всех поездов) раньше строилась каждый кадр — при 40 поездах это мусор
+            // в памяти на каждом кадре. Теперь — 2 раза в секунду, этого хватает, чтобы заметить новый поезд.
+            if (signature != null && Time.unscaledTime < nextRefresh) return;
+            nextRefresh = Time.unscaledTime + 0.5f;
 
             var sb = new StringBuilder();
             foreach (TrainInstance t in root.State.trains) sb.Append(t.instanceId).Append(':').Append(t.state == TrainState.Stranded).Append(',');
@@ -58,9 +62,6 @@ namespace TrainManager.UI
                 signature = sig;
                 Rebuild();
             }
-
-            if (Time.unscaledTime < nextRefresh) return;
-            nextRefresh = Time.unscaledTime + 0.5f;
 
             for (int i = 0; i < rows.Count; i++)
             {

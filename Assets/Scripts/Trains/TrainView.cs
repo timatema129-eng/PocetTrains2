@@ -21,5 +21,9 @@ namespace TrainManager.Trains
         public Vector2 offset;
 
         public RectTransform Rect => (RectTransform)transform;
+
+        private UnityEngine.UI.Image image;
+        /// <summary>Картинка поезда (кэш, чтобы не вызывать GetComponent каждый кадр).</summary>
+        public UnityEngine.UI.Image Image => image != null ? image : (image = GetComponent<UnityEngine.UI.Image>());
     }
 }

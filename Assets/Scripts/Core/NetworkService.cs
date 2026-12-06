@@ -39,7 +39,24 @@ namespace TrainManager.Core
         /// <summary>Город доступен, если открыт его регион (город без региона доступен всегда).</summary>
         public bool IsCityAccessible(CityData city) => city != null && IsRegionUnlocked(city.region);
 
-        public bool IsLineOwned(RailwayLineData line) => line != null && state.ownedLineIds.Contains(line.lineId);
+        public bool IsLineOwned(RailwayLineData line) => line != null && OwnedLines().Contains(line.lineId);
+
+        // Быстрый поиск купленных линий: List.Contains по сотням линий вызывается сотни раз в секунду
+        // (раскраска карты, проверки маршрутов). Набор пересобирается, когда меняется список в сохранении.
+        private readonly HashSet<string> ownedSet = new HashSet<string>();
+        private int ownedSetSourceCount = -1;
+
+        private HashSet<string> OwnedLines()
+        {
+            if (ownedSetSourceCount != state.ownedLineIds.Count)
+            {
+                ownedSet.Clear();
+                foreach (string id in state.ownedLineIds)
+                    if (id != null) ownedSet.Add(id);
+                ownedSetSourceCount = state.ownedLineIds.Count;
+            }
+            return ownedSet;
+        }
 
         /// <summary>Линия между городами, если она есть и куплена; иначе null.</summary>
         public RailwayLineData FindOwnedLine(CityData a, CityData b)
@@ -308,6 +325,12 @@ namespace TrainManager.Core
 
             state.unlockedRegionIds.RemoveAll(id => !regionIds.Contains(id));
             state.ownedLineIds.RemoveAll(id => !lineIds.Contains(id));
+            // Дубли в списке купленных линий (старые сохранения) — убрать
+            var seenLines = new HashSet<string>();
+            state.ownedLineIds.RemoveAll(id => !seenLines.Add(id));
+            var seenRegions = new HashSet<string>();
+            state.unlockedRegionIds.RemoveAll(id => !seenRegions.Add(id));
+            ownedSetSourceCount = -1;
             state.lineStates.RemoveAll(ls => ls == null || !lineIds.Contains(ls.lineId));
         }
 
@@ -322,8 +345,18 @@ namespace TrainManager.Core
 
         private void Own(RailwayLineData line)
         {
-            if (line != null && !state.ownedLineIds.Contains(line.lineId))
+            if (line != null && !IsLineOwned(line))
                 state.ownedLineIds.Add(line.lineId);
+        }
+
+        /// <summary>ТОЛЬКО ДЛЯ СТРЕСС-ТЕСТА: открыть все регионы и купить все линии бесплатно.</summary>
+        public void DebugOwnEverything()
+        {
+            foreach (RegionData region in db.regions)
+                if (region != null) Unlock(region);
+            foreach (RailwayLineData line in db.lines)
+                if (line != null && IsCityAccessible(line.cityA) && IsCityAccessible(line.cityB)) Own(line);
+            Debug.Log($"[Network] Стресс-тест: открыто регионов {state.unlockedRegionIds.Count}, линий {state.ownedLineIds.Count}");
         }
 
         private static string RegionName(CityData city) =>
