@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TrainManager.Core;
 #if ENABLE_INPUT_SYSTEM
@@ -25,6 +27,8 @@ namespace TrainManager.Map
         [Min(1.01f)] public float wheelStep = 1.15f;
 
         private float lastPinchDistance = -1f;
+        private bool pinchBlocked;
+        private readonly List<RaycastResult> hits = new List<RaycastResult>();
 
         private void Start()
         {
@@ -71,7 +75,11 @@ namespace TrainManager.Map
             float wheel = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(wheel) < 0.01f) return;
 
-            ZoomAt(mouse.position.ReadValue(), wheel > 0f ? wheelStep : 1f / wheelStep);
+            Vector2 position = mouse.position.ReadValue();
+            // Курсор над окном/панелью — колесо прокручивает меню, карту не трогаем
+            if (!IsOverMap(position)) return;
+
+            ZoomAt(position, wheel > 0f ? wheelStep : 1f / wheelStep);
         }
 
         private void HandlePinch()
@@ -92,9 +100,15 @@ namespace TrainManager.Map
             if (count < 2)
             {
                 lastPinchDistance = -1f;
+                pinchBlocked = false;
                 if (scroll != null) scroll.enabled = true;
                 return;
             }
+
+            // Щипок начался над окном — это не карте
+            if (lastPinchDistance < 0f && !pinchBlocked && !IsOverMap((p0 + p1) * 0.5f))
+                pinchBlocked = true;
+            if (pinchBlocked) return;
 
             // Пока два пальца — не перетаскиваем, только масштабируем
             if (scroll != null)
@@ -109,6 +123,22 @@ namespace TrainManager.Map
             lastPinchDistance = distance;
         }
 #endif
+
+        /// <summary>
+        /// Точка экрана над картой, а не над окном, панелью или кнопкой интерфейса.
+        /// Самый верхний объект интерфейса под точкой должен лежать внутри окна карты.
+        /// </summary>
+        public bool IsOverMap(Vector2 screenPosition)
+        {
+            EventSystem system = EventSystem.current;
+            if (system == null) return true;
+
+            var data = new PointerEventData(system) { position = screenPosition };
+            hits.Clear();
+            system.RaycastAll(data, hits);
+            if (hits.Count == 0) return true;
+            return hits[0].gameObject != null && hits[0].gameObject.transform.IsChildOf(transform);
+        }
 
         /// <summary>Изменить масштаб так, чтобы точка под курсором/пальцами осталась на месте.</summary>
         public void ZoomAt(Vector2 screenPosition, float factor)

@@ -5,9 +5,8 @@ using TrainManager.Map;
 namespace TrainManager.Trains
 {
     /// <summary>
-    /// Картинка поезда на карте. Только показывает то, что посчитал TrainService:
-    /// стоит — рисуем на станции, едет — между двумя городами текущего участка.
-    /// Сама анимация ничего не решает (не определяет прибытие).
+    /// Картинка (моделька) поезда на карте. Сама ничего не считает: где её поставить, показывать ли
+    /// и в какую сторону развернуть, решает TrainLayer (по данным TrainService).
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class TrainView : MonoBehaviour
@@ -18,35 +17,9 @@ namespace TrainManager.Trains
         [Tooltip("instanceId поезда (выставляет TrainLayer)")]
         public string trainId;
 
-        [Tooltip("Сдвиг картинки, чтобы несколько поездов в одном городе не сливались")]
+        [Tooltip("Не используется: раздвигает поезда TrainLayer")]
         public Vector2 offset;
 
-        private RectTransform rect;
-
-        private void Awake()
-        {
-            rect = (RectTransform)transform;
-
-            if (root == null)
-                Debug.LogError($"[TrainView] {name}: не назначен Root", this);
-            if (map == null)
-                Debug.LogError($"[TrainView] {name}: не назначен Map", this);
-        }
-
-        private void LateUpdate()
-        {
-            if (root == null || map == null || !root.IsReady) return;
-
-            TrainInstance train = root.State.FindTrain(trainId);
-            if (train == null) return;
-
-            root.Trains.GetPosition(train, out string fromId, out string toId, out float t);
-
-            if (map.TryGetStationPosition(fromId, out Vector2 from) &&
-                map.TryGetStationPosition(toId, out Vector2 to))
-            {
-                rect.anchoredPosition = Vector2.Lerp(from, to, t) + offset;
-            }
-        }
+        public RectTransform Rect => (RectTransform)transform;
     }
 }

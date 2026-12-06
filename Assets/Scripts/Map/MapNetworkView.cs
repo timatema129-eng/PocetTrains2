@@ -19,10 +19,24 @@ namespace TrainManager.Map
 
         private LineView[] lines;
         private float nextRefresh;
+        private float lastZoom = -1f;
+
+        /// <summary>Все линии на карте.</summary>
+        public LineView[] Lines => lines ??= GetComponentsInChildren<LineView>(true);
 
         private void Start()
         {
-            lines = GetComponentsInChildren<LineView>(true);
+            lines ??= GetComponentsInChildren<LineView>(true);
+        }
+
+        private void LateUpdate()
+        {
+            // Полоса нажатия по линии держит удобную для пальца ширину на экране при любом масштабе
+            float zoom = transform.localScale.x;
+            if (lines == null || Mathf.Abs(zoom - lastZoom) < 0.001f) return;
+            lastZoom = zoom;
+            foreach (LineView view in lines)
+                if (view != null) view.SetZoom(zoom);
         }
 
         private void Update()

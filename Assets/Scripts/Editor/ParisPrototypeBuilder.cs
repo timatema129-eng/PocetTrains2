@@ -35,8 +35,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 6;
-        public const string LayoutVersion = "UI 6 (06.12)";
+        public const int LayoutBuild = 7;
+        public const string LayoutVersion = "UI 7 (06.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -142,6 +142,9 @@ namespace TrainManager.EditorTools
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
 
+            // Шрифт интерфейса (Nunito): создаётся один раз в Assets/Data/Fonts
+            FontSetup.Ensure();
+
             // ---------- 2. Сцена ----------
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Важно: новая сцена выгружает из памяти «неиспользуемые» ассеты, и загруженная выше база
@@ -152,6 +155,7 @@ namespace TrainManager.EditorTools
                 Debug.LogError("[Train Manager] ПРИШЛИ ЭТО CLAUDE: база игры не загрузилась после создания сцены");
                 return false;
             }
+            UIFont = FontSetup.Load(); // тоже с диска заново; null — останется стандартный шрифт
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -228,6 +232,10 @@ namespace TrainManager.EditorTools
             foreach (RailwayLineData line in database.lines)
                 CreateLine(line, mapGo.transform);
 
+            // Слой маршрутов поездов в пути: над дорогами, под станциями (рисует TrainLayer)
+            var routeLayerGo = new GameObject("RouteLayer", typeof(RectTransform));
+            routeLayerGo.transform.SetParent(mapGo.transform, false);
+
             // Станции: круглые точки; названия раскладываются так, чтобы не налезать (часть видна только при приближении)
             Sprite dotSprite = LoadSprite(DotSpritePath, 128);
             Dictionary<CityData, (int side, float minZoom)> labels = LayoutLabels(database.cities);
@@ -258,6 +266,9 @@ namespace TrainManager.EditorTools
             trainLayer.map = map;
             trainLayer.selection = selection;
             trainLayer.template = trainView;
+            trainLayer.routeLayer = (RectTransform)routeLayerGo.transform;
+            trainLayer.chevronSprite = LoadSprite(RouteChevronPath, 64);
+            trainLayer.headSprite = LoadSprite(RouteHeadPath, 64);
             if (locoSprite != null)
             {
                 trainLayer.normalColor = Color.white;                  // спрайт без подкраски
@@ -373,6 +384,7 @@ namespace TrainManager.EditorTools
             GameObject quests = CreateQuestWindow(canvasT, root, navigator, window);
             GameObject trip = CreateTripView(canvasT, root, selection);
             window.metroWindow = CreateMetroWindow(canvasT, root);
+            LineWindow lineWindow = CreateLineWindow(canvasT, root);
             CreateBottomBar(canvasT, new[]
             {
                 ("Поезда", "btn_trains", trainList), ("Боксы", "btn_boxes", boxes), ("Магазин", "btn_shop", shop),
@@ -413,6 +425,8 @@ namespace TrainManager.EditorTools
             interaction.map = map;
             interaction.planner = planner;
             interaction.stationWindow = window;
+            interaction.lineWindow = lineWindow;
+            interaction.network = network;
 
             // ---------- 3. Сохранение ----------
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -537,11 +551,15 @@ namespace TrainManager.EditorTools
             return image;
         }
 
+        /// <summary>Шрифт всех текстов сцены (Nunito). Выставляется в начале сборки.</summary>
+        private static TMP_FontAsset UIFont;
+
         private static TMP_Text CreateText(string name, Transform parent, string text, float size, TextAlignmentOptions align)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (UIFont != null) tmp.font = UIFont;
             tmp.text = text;
             tmp.fontSize = size;
             tmp.alignment = align;
@@ -559,6 +577,8 @@ namespace TrainManager.EditorTools
         }
 
         private const string DotSpritePath = "Assets/Art/UI/station_dot.png";
+        private const string RouteChevronPath = "Assets/Art/UI/route_chevron.png";
+        private const string RouteHeadPath = "Assets/Art/UI/route_head.png";
         private const float DotSize = 22f;
         private const float LabelHeight = 24f;
         private const float LabelFont = 18f;
@@ -665,6 +685,15 @@ namespace TrainManager.EditorTools
             rect.anchoredPosition = (a + b) * 0.5f;
             rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
 
+            // Невидимая широкая полоса для нажатия (первой — подсветка выбранной дороги рисуется под линией).
+            // Короче линии на радиус станции, чтобы не перехватывать нажатия по городам
+            Image hit = CreateImage("Hit", go.transform, new Color(1f, 1f, 1f, 0f));
+            hit.rectTransform.sizeDelta = new Vector2(Mathf.Max(4f, length - DotSize), width * 3f);
+            hit.canvasRenderer.cullTransparentMesh = true;
+            Button hitButton = hit.gameObject.AddComponent<Button>();
+            hitButton.targetGraphic = hit;
+            hitButton.transition = Selectable.Transition.None;
+
             switch (data.pattern)
             {
                 case LinePattern.Dashed:
@@ -688,6 +717,7 @@ namespace TrainManager.EditorTools
 
             LineView view = go.AddComponent<LineView>();
             view.line = data;
+            view.hitArea = hit;
         }
 
         private static void AddStripe(Transform parent, Color color, Vector2 position, Vector2 size)
@@ -1060,6 +1090,18 @@ namespace TrainManager.EditorTools
             window.listContainer = content;
             window.rowTemplate = CreateRowIn(content);
             return go;
+        }
+
+        /// <summary>Окно дороги: открывается нажатием на линию на карте.</summary>
+        private static LineWindow CreateLineWindow(Transform canvasT, GameRoot root)
+        {
+            var (go, content, title) = CreateSidePanel(canvasT, "LineWindow", "Дорога");
+            LineWindow window = go.AddComponent<LineWindow>();
+            window.root = root;
+            window.titleText = title;
+            window.listContainer = content;
+            window.rowTemplate = CreateRowIn(content);
+            return window;
         }
 
         private static MetroWindow CreateMetroWindow(Transform canvasT, GameRoot root)
