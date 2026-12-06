@@ -78,6 +78,7 @@ namespace TrainManager.UI
                 BoxConfig captured = box;
                 ListRow row = AddRow($"  {box.displayName}", root.Parts.GetOwnedBoxes(box.boxId) > 0 ? "Открыть бесплатно" : $"Открыть {box.priceDollars} $",
                     () => root.Parts.TryOpenBox(captured, out _));
+                row.SetIcon(box.icon);
                 rowAmounts.Add(0);
                 rowBoxes.Add(box);
                 row.action = "box";

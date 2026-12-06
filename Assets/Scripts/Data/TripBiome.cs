@@ -29,6 +29,10 @@ namespace TrainManager.Data
         public Color decorColor = new Color(0.15f, 0.4f, 0.15f);
         public BiomeDecor decor = BiomeDecor.Trees;
         public bool snow;
+        [Tooltip("Картинка-панорама фона (бежит по кругу, копии чередуются с зеркальными). Пусто — фон из цветных фигур")]
+        public Sprite background;
+        [Tooltip("Картинки объектов вдоль дороги (деревья, кусты, камни…). Пусто — простые фигуры цвета decorColor")]
+        public List<Sprite> decorSprites = new List<Sprite>();
         [Tooltip("Города, где эта локация (важнее регионов)")]
         public List<string> cityIds = new List<string>();
         [Tooltip("Регионы, где эта локация по умолчанию")]

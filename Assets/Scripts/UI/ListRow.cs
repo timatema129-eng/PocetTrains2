@@ -7,6 +7,8 @@ namespace TrainManager.UI
     /// <summary>Строка списка: текст и (необязательно) одна-две кнопки справа. Используется окном станции и списком поездов.</summary>
     public class ListRow : MonoBehaviour
     {
+        [Tooltip("Картинка слева (необязательно, по умолчанию скрыта)")]
+        public Image icon;
         public TMP_Text label;
         public Button button;
         public TMP_Text buttonLabel;
@@ -33,6 +35,7 @@ namespace TrainManager.UI
         public void Set(string text, string buttonText = null, UnityEngine.Events.UnityAction onClick = null)
         {
             if (label != null) label.text = text;
+            SetIcon(null);
 
             bool hasButton = !string.IsNullOrEmpty(buttonText);
             if (button != null)
@@ -43,6 +46,14 @@ namespace TrainManager.UI
             }
             if (buttonLabel != null) buttonLabel.text = buttonText ?? "";
             SetSecond(null);
+        }
+
+        /// <summary>Картинка слева: null — скрыть.</summary>
+        public void SetIcon(Sprite sprite)
+        {
+            if (icon == null) return;
+            icon.sprite = sprite;
+            icon.gameObject.SetActive(sprite != null);
         }
 
         /// <summary>Вторая кнопка: null — скрыть.</summary>
