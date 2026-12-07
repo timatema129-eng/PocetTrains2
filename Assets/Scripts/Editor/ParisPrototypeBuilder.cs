@@ -81,7 +81,7 @@ namespace TrainManager.EditorTools
             AddUnique(database.trains, rare);
             TrainData epic = LoadOrCreate<TrainData>(DataRoot + "/Trains/Train_Maglev.asset", t =>
             {
-                t.trainId = "train_maglev"; t.displayName = "Маглев"; t.rarity = TrainRarity.Epic;
+                t.trainId = "train_maglev"; t.displayName = "Маглев"; t.rarity = TrainRarity.Maglev;
                 t.baseSpeed = 200f; t.maxWagons = 16; t.maxFuel = 400; t.partsRequiredForAssembly = 15;
                 t.mainEngines = 1; t.maxExtraEngines = 1; t.wagonsPerExtraEngine = 4;
                 t.maxFuelWagons = 4; t.fuelPerFuelWagon = 100;
@@ -96,7 +96,7 @@ namespace TrainManager.EditorTools
                 {
                     new BoxConfig { boxId = "box_common", displayName = "Обычный бокс", rarity = TrainRarity.Common, priceDollars = 5 },
                     new BoxConfig { boxId = "box_rare", displayName = "Редкий бокс", rarity = TrainRarity.Rare, priceDollars = 20 },
-                    new BoxConfig { boxId = "box_epic", displayName = "Эпический бокс", rarity = TrainRarity.Epic, priceDollars = 100 },
+                    new BoxConfig { boxId = "box_epic", displayName = "Эпический бокс", rarity = TrainRarity.Maglev, priceDollars = 100 },
                 };
             }
 

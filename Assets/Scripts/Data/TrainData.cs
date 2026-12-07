@@ -2,11 +2,17 @@ using UnityEngine;
 
 namespace TrainManager.Data
 {
+    /// <summary>
+    /// Редкость поезда (07.12). Числа не менять: в ассетах редкость хранится числом.
+    /// 2 раньше называлась Epic — это поезда-маглевы (детали из маглев-боксов).
+    /// Легендарные поезда из боксов не выпадают: их дают готовыми за кампанию региона.
+    /// </summary>
     public enum TrainRarity
     {
-        Common,
-        Rare,
-        Epic
+        Common = 0,
+        Rare = 1,
+        Maglev = 2,
+        Legendary = 3
     }
 
     /// <summary>
@@ -25,6 +31,9 @@ namespace TrainManager.Data
         /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «train.ID»). Нет перевода — displayName.</summary>
         public string Name => TrainManager.Localization.Loc.Name("train." + trainId, displayName);
         public TrainRarity rarity;
+        [Tooltip("Регион поезда (regionId, например africa). Детали выпадают только когда регион открыт; " +
+                 "маглев-бокс региона даёт маглевы этого региона. Пусто — поезд без региона, выпадает везде")]
+        public string regionId;
 
         [Header("Stats")]
         [Min(0.1f)] public float baseSpeed = 50f;

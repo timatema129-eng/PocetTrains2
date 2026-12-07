@@ -1,16 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using TrainManager.Core;
+using TrainManager.Data;
 
 namespace TrainManager.Map
 {
-    /// <summary>Значки «!» над городами с активными заданиями. Копирует шаблон на каждое задание.</summary>
+    /// <summary>
+    /// Значки над городами: «!» — задание, голубой «■» — бокс, который можно забрать (07.12; редкий — фиолетовый).
+    /// Копирует шаблон на каждое задание и бокс.
+    /// </summary>
     public class QuestMarkerLayer : MonoBehaviour
     {
         public GameRoot root;
         public MapView map;
         public RectTransform template;
         public Vector2 offset = new Vector2(0f, 26f);
+        [Tooltip("Сдвиг значка бокса (чтобы не закрывал «!» задания)")]
+        public Vector2 boxOffset = new Vector2(22f, 26f);
+        public Color commonBoxColor = new Color(0.5f, 0.82f, 1f);
+        public Color rareBoxColor = new Color(0.78f, 0.55f, 1f);
 
         private readonly Dictionary<string, RectTransform> markers = new Dictionary<string, RectTransform>();
         private float nextRefresh;
@@ -30,14 +39,19 @@ namespace TrainManager.Map
             {
                 if (!map.TryGetStationPosition(q.cityId, out Vector2 pos)) continue;
                 alive.Add(q.questId);
-                if (!markers.TryGetValue(q.questId, out RectTransform marker))
-                {
-                    marker = Instantiate(template, template.parent);
-                    marker.name = "Quest_" + q.questId;
-                    marker.gameObject.SetActive(true);
-                    markers.Add(q.questId, marker);
-                }
+                RectTransform marker = GetMarker(q.questId, "Quest_" + q.questId, null, Color.clear);
                 marker.anchoredPosition = pos + offset;
+                marker.SetAsLastSibling();
+            }
+
+            foreach (BoxDrop d in root.BoxDrops.Drops)
+            {
+                if (!map.TryGetStationPosition(d.cityId, out Vector2 pos)) continue;
+                alive.Add(d.dropId);
+                BoxConfig box = root.BoxDrops.GetBox(d);
+                bool rare = box != null && box.rarity == TrainRarity.Rare;
+                RectTransform marker = GetMarker(d.dropId, "Box_" + d.dropId, "■", rare ? rareBoxColor : commonBoxColor);
+                marker.anchoredPosition = pos + boxOffset;
                 marker.SetAsLastSibling();
             }
 
@@ -49,6 +63,25 @@ namespace TrainManager.Map
                 Destroy(markers[id].gameObject);
                 markers.Remove(id);
             }
+        }
+
+        private RectTransform GetMarker(string id, string objectName, string text, Color color)
+        {
+            if (markers.TryGetValue(id, out RectTransform marker)) return marker;
+            marker = Instantiate(template, template.parent);
+            marker.name = objectName;
+            marker.gameObject.SetActive(true);
+            if (text != null)
+            {
+                TMP_Text label = marker.GetComponent<TMP_Text>();
+                if (label != null)
+                {
+                    label.text = text;
+                    label.color = color;
+                }
+            }
+            markers.Add(id, marker);
+            return marker;
         }
     }
 }

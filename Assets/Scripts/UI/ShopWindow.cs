@@ -24,7 +24,6 @@ namespace TrainManager.UI
 
         private readonly List<ListRow> rows = new List<ListRow>();
         private readonly List<int> rowAmounts = new List<int>();
-        private readonly List<BoxConfig> rowBoxes = new List<BoxConfig>();
         private ListRow rateRow;
         private float nextRefresh;
 
@@ -59,7 +58,6 @@ namespace TrainManager.UI
                 if (r != null) Destroy(r.gameObject);
             rows.Clear();
             rowAmounts.Clear();
-            rowBoxes.Clear();
             builtLanguage = Loc.Current;
 
             rateRow = AddRow("");
@@ -69,22 +67,12 @@ namespace TrainManager.UI
                 int captured = amount;
                 ListRow row = AddRow("", Loc.T("shop.exchange"), () => root.Exchange.TryExchange(Amount(captured)));
                 rowAmounts.Add(amount);
-                rowBoxes.Add(null);
                 row.action = "exchange";
             }
 
+            // Боксы не продаются с 07.12: их находят в городах и открывают в окне «Боксы»
             AddRow(Loc.T("shop.boxes_header"));
-            foreach (BoxConfig box in root.Database.boxes)
-            {
-                if (box == null) continue;
-                BoxConfig captured = box;
-                ListRow row = AddRow($"  {box.Name}", root.Parts.GetOwnedBoxes(box.boxId) > 0 ? Loc.T("boxes.open_free") : Loc.T("boxes.open_price", box.priceDollars),
-                    () => root.Parts.TryOpenBox(captured, out _));
-                row.SetIcon(box.icon);
-                rowAmounts.Add(0);
-                rowBoxes.Add(box);
-                row.action = "box";
-            }
+            AddRow("  " + Loc.T("shop.boxes_not_sold"));
 
             AddRow(Loc.T("shop.ads_header"));
             AddRow("", Loc.T("ad.watch"), () => root.Ads.WatchSeries()).action = "series";
@@ -139,11 +127,6 @@ namespace TrainManager.UI
                     if (row.label != null)
                         row.label.text = "  " + Loc.T("ad.offer", root.Database.adDollarReward) + " · " + Loc.T("shop.ads_left", root.Ads.DollarAdsLeft);
                     row.button.interactable = root.Ads.DollarAdsLeft > 0;
-                }
-                else if (row.action == "box")
-                {
-                    row.button.interactable = root.Parts.CanOpenBox(rowBoxes[k], out _);
-                    k++;
                 }
             }
         }

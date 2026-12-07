@@ -103,5 +103,10 @@ namespace TrainManager.Core
 
         public void RaiseTrainReachedStop(TrainInstance train, CityData city, bool isFinal) =>
             TrainReachedStop?.Invoke(train, city, isFinal);
+
+        /// <summary>Боксы в городах или работа в регионах изменились: появился, забран, истёк бокс; прогресс кампании.</summary>
+        public event Action BoxDropsChanged;
+
+        public void RaiseBoxDropsChanged() => BoxDropsChanged?.Invoke();
     }
 }

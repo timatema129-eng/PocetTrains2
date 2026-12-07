@@ -13,7 +13,7 @@ namespace TrainManager.Data
         public long coins;
         public long dollars;
         public long scrap;
-        [UnityEngine.Tooltip("Боксы в награду (boxId из GameDatabase.boxes) — открываются бесплатно")]
+        [UnityEngine.Tooltip("Боксы в награду (boxId из GameDatabase.boxes или box_maglev_РЕГИОН) — кладутся игроку, открываются за доллары")]
         public List<string> boxIds = new List<string>();
         [UnityEngine.Tooltip("Детали поездов: trainId")]
         public string partsTrainId;
