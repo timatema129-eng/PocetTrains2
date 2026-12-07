@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TrainManager.Core;
 
@@ -12,17 +13,32 @@ namespace TrainManager.UI
     /// </summary>
     public class DevModeButton : MonoBehaviour
     {
-        private static readonly Color OffColor = new Color(0.2f, 0.2f, 0.22f, 0.75f);
-        private static readonly Color OnColor = new Color(0.85f, 0.2f, 0.55f, 0.95f);
+        private static readonly Color OffColor = new Color(1f, 0.55f, 0.05f, 1f);   // ярко-оранжевая
+        private static readonly Color OnColor = new Color(0.85f, 0.1f, 0.55f, 1f);   // ярко-розовая
 
         private Image background;
         private TMP_Text label;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void CreateOnStart()
+        // Подписываемся до загрузки сцены: кнопка появится при загрузке любой сцены, где есть GameRoot
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Subscribe()
         {
-            if (FindAnyObjectByType<GameRoot>() == null) return; // не игровая сцена
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => CreateIfNeeded();
+
+        // Запасной путь — на случай, если сцена уже была загружена к моменту подписки
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void CreateIfNeeded()
+        {
             if (FindAnyObjectByType<DevModeButton>() != null) return;
+            if (FindAnyObjectByType<GameRoot>(FindObjectsInactive.Include) == null)
+            {
+                Debug.Log("[Dev] Кнопка DEV не создана: на сцене нет GameRoot");
+                return;
+            }
 
             // Отдельный Canvas поверх всего, чтобы кнопку не закрывали окна
             var canvasGo = new GameObject("DevModeCanvas", typeof(RectTransform));
@@ -40,8 +56,8 @@ namespace TrainManager.UI
             buttonGo.transform.SetParent(canvasGo.transform, false);
             var rect = (RectTransform)buttonGo.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(30f, -200f); // под верхней панелью и под летящим призом
-            rect.sizeDelta = new Vector2(170f, 56f);
+            rect.anchoredPosition = new Vector2(30f, -200f); // слева, под верхней панелью и под летящим призом
+            rect.sizeDelta = new Vector2(200f, 64f);
 
             var self = buttonGo.AddComponent<DevModeButton>();
             self.background = buttonGo.AddComponent<Image>();
@@ -63,12 +79,14 @@ namespace TrainManager.UI
                 self.label.font = sceneText.font;
                 break;
             }
-            self.label.fontSize = 24;
+            self.label.fontSize = 28;
+            self.label.fontStyle = FontStyles.Bold;
             self.label.alignment = TextAlignmentOptions.Center;
             self.label.color = Color.white;
             self.label.raycastTarget = false;
 
             self.Refresh();
+            Debug.Log("[Dev] Кнопка DEV создана (слева вверху, под верхней панелью)");
         }
 
         private void Toggle()
