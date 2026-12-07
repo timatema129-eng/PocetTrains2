@@ -314,7 +314,8 @@ namespace TrainManager.UI
             if (trainLabel != null)
             {
                 trainLabel.text = train != null
-                    ? Loc.T("station.train_label", here.IndexOf(train) + 1, here.Count, root.Trains.GetDisplayName(train), train.instanceId)
+                    ? $"<color={root.Branches.GetColorHex(train)}>■</color> " +
+                      Loc.T("station.train_label", here.IndexOf(train) + 1, here.Count, root.Trains.GetDisplayName(train), train.instanceId)
                     : Loc.T("station.no_trains");
             }
             if (prevTrainButton != null) prevTrainButton.interactable = here.Count > 1;

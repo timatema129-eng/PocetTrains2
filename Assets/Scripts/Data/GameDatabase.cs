@@ -89,11 +89,11 @@ namespace TrainManager.Data
         [Min(0f)] public float linePricePerKm = 0.5f;
         [Tooltip("В новой игре бесплатно даются все линии из стартового города")]
         public bool freeLinesFromStartCity = true;
-        [Tooltip("Цена второго пути на линии (сколько поездов могут ехать одновременно), монет")]
+        [Tooltip("НЕ ИСПОЛЬЗУЕТСЯ с 07.12: путь = место для ветки, цена пути N = цена дороги × N (NetworkService.GetTrackPrice)")]
         [Min(0f)] public float trackPriceBase = 300f;
-        [Tooltip("Насколько дорожает каждый следующий путь, монет")]
+        [Tooltip("НЕ ИСПОЛЬЗУЕТСЯ с 07.12 (см. выше)")]
         [Min(0f)] public float trackPriceStep = 200f;
-        [Tooltip("Максимум путей на одной линии")]
+        [Tooltip("Максимум путей на одной линии = максимум веток (маршрутов) на участке")]
         [Min(1)] public int maxTracksPerLine = 5;
         [Tooltip("Электрификация линии (дорого) = база + за км × дистанция, монет")]
         [Min(0f)] public float electrifyPriceBase = 1000f;

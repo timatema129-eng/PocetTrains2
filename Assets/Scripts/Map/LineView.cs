@@ -6,9 +6,10 @@ using TrainManager.Data;
 namespace TrainManager.Map
 {
     /// <summary>
-    /// Линия на карте: цельная полоса одного цвета и тёмный контур под ней (контур — в общем слое под всеми линиями).
-    /// Цвета по умолчанию — из RailwayLineData; игрок может выбрать свой основной цвет.
-    /// Некупленная линия рисуется тусклой.
+    /// Линия на карте (участок дороги между двумя городами) и тёмный контур под ней (контур — в общем слое под всеми линиями).
+    /// С 07.12 цвет участку дают ветки поездов (ApplyBranches): по участку идёт одна ветка — полоса её цвета,
+    /// несколько — параллельные полосы, как на схеме метро. Купленная дорога без веток — светло-серая,
+    /// некупленная — тусклая.
     /// Нажатие на линию (по невидимой широкой полосе hitArea) — событие Clicked: открывается окно дороги.
     /// </summary>
     public class LineView : MonoBehaviour
@@ -21,6 +22,8 @@ namespace TrainManager.Map
         [Tooltip("Тёмный контур дороги (лежит в общем слое контуров под всеми линиями)")]
         public Image outline;
 
+        /// <summary>Купленная дорога, по которой не проходит ни одна ветка.</summary>
+        public static readonly Color EmptyRoadColor = new Color(0.72f, 0.73f, 0.78f, 1f);
         public static readonly Color UnownedColor = new Color(0.12f, 0.12f, 0.16f, 0.5f);
         public static readonly Color OutlineColor = new Color(0.05f, 0.06f, 0.1f, 0.9f);
         private static readonly Color UnownedOutline = new Color(0f, 0f, 0f, 0.2f);
@@ -116,6 +119,70 @@ namespace TrainManager.Map
                 // Некупленная — тусклая тёмная полупрозрачная (видна и на суше, и на море), купленная — своим цветом
                 images[i].color = owned ? c : UnownedColor;
             }
+        }
+
+        // ================= Ветки (параллельные полосы) =================
+
+        private readonly System.Collections.Generic.List<Image> branchStripes = new System.Collections.Generic.List<Image>();
+        private int lastBranchHash;
+        private int lastBranchCount = -1;
+
+        /// <summary>
+        /// Раскрасить участок ветками: colors — цвета веток, которые по нему проходят (по порядку).
+        /// Пусто — дорога без веток (серая, если куплена).
+        /// </summary>
+        public void ApplyBranches(bool owned, System.Collections.Generic.IReadOnlyList<Color> colors, bool electrified)
+        {
+            if (images == null) return;
+            int count = colors != null ? colors.Count : 0;
+            int hash = owned ? 17 : 3;
+            hash = hash * 31 + (electrified ? 1 : 0);
+            for (int i = 0; i < count; i++)
+                hash = hash * 31 + ColorUtility.ToHtmlStringRGB(colors[i]).GetHashCode();
+            if (count == lastBranchCount && hash == lastBranchHash) return;
+            lastBranchCount = count;
+            lastBranchHash = hash;
+
+            // Базовая полоса: серая дорога без веток / тусклая некупленная; под ветками — прячется
+            hasState = false; // Apply ниже не должен пропустить обновление
+            Apply(owned, EmptyRoadColor, electrified);
+            if (!owned) count = 0; // на некупленной дороге веток быть не может
+            foreach (Image img in images) img.enabled = count == 0;
+
+            float length = ((RectTransform)transform).sizeDelta.x;
+            float stripe = count <= 1 ? baseWidth : baseWidth * 0.8f;
+            for (int i = 0; i < count; i++)
+            {
+                Image img = GetBranchStripe(i);
+                img.enabled = true;
+                img.color = new Color(colors[i].r, colors[i].g, colors[i].b, 1f);
+                RectTransform r = img.rectTransform;
+                r.sizeDelta = new Vector2(length, stripe);
+                r.anchoredPosition = new Vector2(0f, (i - (count - 1) * 0.5f) * stripe);
+            }
+            for (int i = count; i < branchStripes.Count; i++)
+                branchStripes[i].enabled = false;
+
+            // Контур под всеми полосами: шире, если веток несколько
+            if (outline != null && count > 1)
+            {
+                float factor = count * stripe / Mathf.Max(1f, baseWidth);
+                outline.transform.localScale = new Vector3(outlineBaseScale.x,
+                    outlineBaseScale.y * factor * (electrified ? 1.8f : 1f), outlineBaseScale.z);
+            }
+        }
+
+        private Image GetBranchStripe(int index)
+        {
+            while (branchStripes.Count <= index)
+            {
+                var go = new GameObject("Branch" + branchStripes.Count, typeof(RectTransform));
+                go.transform.SetParent(transform, false);
+                var img = go.AddComponent<Image>();
+                img.raycastTarget = false;
+                branchStripes.Add(img);
+            }
+            return branchStripes[index];
         }
 
         public void SetOwned(bool owned) => Apply(owned, line != null ? line.color : Color.white);

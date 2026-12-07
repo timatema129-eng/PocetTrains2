@@ -10,7 +10,8 @@ namespace TrainManager.Core
     /// Правила движения поездов. Обычный C#-класс (не MonoBehaviour): работает с GameState,
     /// конфигами из GameDatabase и временем из IGameClock.
     /// Правила: у поезда один активный маршрут; пока он в пути, новый не запустить;
-    /// отправить можно только из города, где поезд стоит; между соседними городами маршрута нужна линия.
+    /// отправить можно только из города, где поезд стоит; между соседними городами маршрута нужна линия;
+    /// поезд ездит только по своей ветке (BranchService) — у каждой ветки свой путь, поэтому чужие поезда не мешают.
     /// </summary>
     public class TrainService
     {
@@ -22,10 +23,12 @@ namespace TrainManager.Core
         private readonly NetworkService network;
         private readonly MaintenanceService maintenance;
         private readonly WalletService wallet;
+        private readonly BranchService branches;
 
         public TrainService(GameState state, GameDatabase db, IGameClock clock, GameEvents events, FuelService fuel,
-            NetworkService network, MaintenanceService maintenance, WalletService wallet)
+            NetworkService network, MaintenanceService maintenance, WalletService wallet, BranchService branches)
         {
+            this.branches = branches;
             this.wallet = wallet;
             this.maintenance = maintenance;
             this.network = network;
@@ -168,6 +171,11 @@ namespace TrainManager.Core
                     reason = Loc.T("trip_err.line_not_owned", stops[i - 1].Name, stops[i].Name);
                     return false;
                 }
+                if (!branches.HasLeg(train, stops[i - 1].cityId, stops[i].cityId))
+                {
+                    reason = Loc.T("trip_err.not_on_branch", stops[i - 1].Name, stops[i].Name);
+                    return false;
+                }
             }
 
             float need = GetTripFuel(train, stops);
@@ -177,42 +185,11 @@ namespace TrainManager.Core
                 return false;
             }
 
-            if (!CheckTracksFree(train, stops, model, out reason))
-                return false;
-
             reason = null;
             return true;
         }
 
-        // ================= Занятость путей =================
-
-        /// <summary>
-        /// Хватит ли путей на каждой линии маршрута. Для каждого участка считаем окно времени,
-        /// когда наш поезд будет на линии, и сколько других поездов в это же окно едут по ней
-        /// (в любую сторону). Если их уже столько, сколько путей, — отправить нельзя.
-        /// </summary>
-        private bool CheckTracksFree(TrainInstance train, IReadOnlyList<CityData> stops, TrainData model,
-            out string reason)
-        {
-            long now = clock.NowUnixMs;
-            List<long> times = BuildStopTimes(stops, TrainStats.Speed(train, model), now);
-
-            for (int i = 1; i < stops.Count; i++)
-            {
-                RailwayLineData line = db.FindLine(stops[i - 1], stops[i]);
-                int busy = CountTrainsOnLine(line, times[i - 1], times[i], train, out long freeAtMs);
-                int tracks = network.GetTrackCount(line);
-                if (busy >= tracks)
-                {
-                    float wait = Mathf.Max(0f, (freeAtMs - now) / 1000f);
-                    reason = Loc.T("trip_err.busy", stops[i - 1].Name, stops[i].Name, tracks, wait);
-                    return false;
-                }
-            }
-
-            reason = null;
-            return true;
-        }
+        // ================= Время на линиях =================
 
         /// <summary>Времена прибытия на остановки, если выехать в startMs.</summary>
         private List<long> BuildStopTimes(IReadOnlyList<CityData> stops, float speed, long startMs)

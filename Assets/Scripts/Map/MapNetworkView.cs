@@ -5,8 +5,8 @@ using TrainManager.UI;
 namespace TrainManager.Map
 {
     /// <summary>
-    /// Раскраска сети на карте: купленные линии яркие (цвет — выбранный игроком или по умолчанию),
-    /// некупленные тусклые;
+    /// Раскраска сети на карте: участки красят ветки поездов (цвет ветки; несколько веток — параллельные полосы),
+    /// купленная дорога без веток серая, некупленная тусклая;
     /// станции закрытых регионов серые. Пока идёт составление маршрута, станции красит RoutePlanner.
     /// </summary>
     public class MapNetworkView : MonoBehaviour
@@ -18,6 +18,7 @@ namespace TrainManager.Map
         public static readonly Color LockedStationColor = new Color(0.45f, 0.45f, 0.5f);
 
         private LineView[] lines;
+        private readonly System.Collections.Generic.List<Color> branchColors = new System.Collections.Generic.List<Color>();
         private float nextRefresh;
         private float lastZoom = -1f;
 
@@ -44,10 +45,13 @@ namespace TrainManager.Map
             if (root == null || !root.IsReady || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.25f;
 
+            // Участок красят ветки поездов, которые по нему проходят (несколько веток — параллельные полосы)
             foreach (LineView view in lines)
             {
-                root.Network.TryGetCustomColor(view.line, out Color color);
-                view.Apply(root.Network.IsLineOwned(view.line), color, root.Network.IsElectrified(view.line));
+                branchColors.Clear();
+                foreach (TrainInstance train in root.Branches.GetTrainsOnLine(view.line))
+                    branchColors.Add(root.Branches.GetColor(train));
+                view.ApplyBranches(root.Network.IsLineOwned(view.line), branchColors, root.Network.IsElectrified(view.line));
             }
 
             if (planner != null && planner.IsPlanning) return;

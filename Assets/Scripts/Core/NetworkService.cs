@@ -125,19 +125,25 @@ namespace TrainManager.Core
             return true;
         }
 
-        // ================= Пути (сколько поездов одновременно) =================
+        // ================= Пути (сколько веток может пройти по участку) =================
 
-        /// <summary>Сколько поездов могут одновременно ехать по линии. В начале 1.</summary>
+        /// <summary>Сколько путей на участке = сколько веток (маршрутов) может по нему пройти. В начале 1.</summary>
         public int GetTrackCount(RailwayLineData line)
         {
             LineState ls = line != null ? state.FindLineState(line.lineId) : null;
             return 1 + (ls != null ? ls.extraTracks : 0);
         }
 
+        /// <summary>
+        /// Цена следующего пути: каждый путь — место для ещё одной ветки (маршрута) на этом участке.
+        /// Второй путь стоит как 2 дороги, третий — как 3 и т.д. [ПРЕДЛОЖЕНИЕ, 07.12]
+        /// (раньше было trackPriceBase + trackPriceStep, эти поля в GameDatabase больше не используются).
+        /// </summary>
         public long GetTrackPrice(RailwayLineData line)
         {
-            int extra = GetTrackCount(line) - 1;
-            return (long)Mathf.Round(db.trackPriceBase + db.trackPriceStep * extra);
+            if (line == null) return 0;
+            int next = GetTrackCount(line) + 1;
+            return GetLinePrice(line) * next;
         }
 
         public bool CanAddTrack(RailwayLineData line, out string reason)

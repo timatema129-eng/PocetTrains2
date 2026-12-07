@@ -11,7 +11,8 @@ namespace TrainManager.UI
 {
     /// <summary>
     /// Окно дороги. Открывается нажатием на линию на карте (через MapInteraction).
-    /// Здесь всё про дорогу: покупка, пути (+путь), цвет линии, электрификация.
+    /// Здесь всё про дорогу: покупка, пути (+путь — место для ещё одной ветки), какие ветки идут по участку, электрификация.
+    /// С 07.12 цвет участку дают ветки поездов, поэтому кнопки «Цвет» у дороги нет (цвет меняется у ветки).
     /// Раньше это было списком в окне станции — теперь только по нажатию на саму дорогу.
     /// </summary>
     public class LineWindow : MonoBehaviour
@@ -25,7 +26,7 @@ namespace TrainManager.UI
 
         private LineView view;
         private readonly List<ListRow> rows = new List<ListRow>();
-        private ListRow infoRow, buyRow, trackRow, colorRow, electricRow;
+        private ListRow infoRow, buyRow, trackRow, electricRow;
         private string signature;
         private float nextRefresh;
 
@@ -77,9 +78,11 @@ namespace TrainManager.UI
         /// <summary>Меняется, когда надо пересобрать строки (куплена, пути, цвет, ток, регион).</summary>
         private string BuildSignature()
         {
-            root.Network.TryGetCustomColor(Line, out Color color);
+            var sb = new System.Text.StringBuilder();
+            foreach (TrainInstance t in root.Branches.GetTrainsOnLine(Line))
+                sb.Append(t.instanceId).Append(t.branchColorIndex).Append(',');
             return $"{Line.lineId}|{root.Network.IsLineOwned(Line)}|{root.Network.GetTrackCount(Line)}|" +
-                   $"{ColorUtility.ToHtmlStringRGB(color)}|{root.Network.IsElectrified(Line)}|{root.State.unlockedRegionIds.Count}|{Loc.Current}";
+                   $"{sb}|{root.Network.IsElectrified(Line)}|{root.State.unlockedRegionIds.Count}|{Loc.Current}";
         }
 
         private void Rebuild()
@@ -87,7 +90,7 @@ namespace TrainManager.UI
             foreach (ListRow r in rows)
                 if (r != null) Destroy(r.gameObject);
             rows.Clear();
-            infoRow = buyRow = trackRow = colorRow = electricRow = null;
+            infoRow = buyRow = trackRow = electricRow = null;
 
             if (titleText != null)
                 titleText.text = $"{CityName(Line.cityA)} — {CityName(Line.cityB)}";
@@ -109,7 +112,12 @@ namespace TrainManager.UI
             else
             {
                 trackRow = AddRow("", TrackButtonText(line), () => root.Network.TryAddTrack(line));
-                colorRow = AddRow("", Loc.T("line.color"), () => root.Network.CycleLineColor(line));
+                IReadOnlyList<TrainInstance> onLine = root.Branches.GetTrainsOnLine(line);
+                if (onLine.Count == 0)
+                    AddRow(Loc.T("line.no_branches"));
+                foreach (TrainInstance t in onLine)
+                    AddRow($"<color={root.Branches.GetColorHex(t)}>■■</color> " +
+                           Loc.T("common.quoted", root.Trains.GetDisplayName(t)) + ": " + root.Branches.Describe(t));
                 if (root.Network.IsElectrified(line))
                     AddRow(Loc.T("line.electrified"));
                 else
@@ -136,16 +144,10 @@ namespace TrainManager.UI
             if (trackRow != null)
             {
                 int tracks = root.Network.GetTrackCount(line);
-                int busy = root.Trains.GetBusyTracks(line);
+                int used = root.Branches.CountBranchesOn(line);
                 if (trackRow.label != null)
-                    trackRow.label.text = Loc.T("line.tracks", tracks, busy);
+                    trackRow.label.text = Loc.T("line.tracks_branches", tracks, used);
                 if (trackRow.button != null) trackRow.button.interactable = root.Network.CanAddTrack(line, out _);
-            }
-
-            if (colorRow != null && colorRow.label != null)
-            {
-                root.Network.TryGetCustomColor(line, out Color color);
-                colorRow.label.text = Loc.T("line.color_row") + $" <color=#{ColorUtility.ToHtmlStringRGB(color)}>■■■</color>";
             }
 
             if (electricRow != null && electricRow.button != null)

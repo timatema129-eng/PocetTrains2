@@ -247,14 +247,11 @@ namespace TrainManager.Trains
             float border = Mathf.Max(3f / zoom, width * 0.22f);
             Color outline = isSelected ? selectedOutline : routeOutline;
 
-            // Цвет каждого участка — цвет его дороги
-            TripState trip = train.trip;
-            int firstStop = trip != null && trip.stopIds != null ? trip.stopIds.Count - (path.Count - 1) : 0;
+            // Весь путь — цветом ветки поезда
+            Color fill = root.Branches.GetColor(train);
+            fill.a = 1f;
             for (int i = 0; i + 1 < path.Count; i++)
-            {
-                Color fill = LegColor(trip, firstStop + i - 1);
                 Segment(path[i], path[i + 1], fill, outline, width, border);
-            }
 
             // Стрелочки бегут к цели (у сломанного поезда стоят)
             float size = width * 0.9f;
@@ -279,20 +276,6 @@ namespace TrainManager.Trains
                 }
                 walked += len;
             }
-        }
-
-        /// <summary>Цвет участка поездки (от остановки legIndex до следующей): цвет дороги, выбранный игроком или по умолчанию.</summary>
-        private Color LegColor(TripState trip, int legIndex)
-        {
-            if (trip == null || trip.stopIds == null) return Color.white;
-            legIndex = Mathf.Clamp(legIndex, 0, trip.LastIndex - 1);
-            CityData a = root.Database.GetCity(trip.stopIds[legIndex]);
-            CityData b = root.Database.GetCity(trip.stopIds[legIndex + 1]);
-            RailwayLineData line = root.Database.FindLine(a, b);
-            if (line == null) return Color.white;
-            root.Network.TryGetCustomColor(line, out Color color);
-            color.a = 1f;
-            return color;
         }
 
         // ================= Рисование кусочками =================
