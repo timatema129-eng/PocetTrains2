@@ -185,6 +185,13 @@ namespace TrainManager.Map
             return branchStripes[index];
         }
 
+        /// <summary>Показать или спрятать участок вместе с его контуром (закрытые регионы на карте не видны).</summary>
+        public void SetVisible(bool visible)
+        {
+            if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
+            if (outline != null && outline.gameObject.activeSelf != visible) outline.gameObject.SetActive(visible);
+        }
+
         public void SetOwned(bool owned) => Apply(owned, line != null ? line.color : Color.white);
 
         private static bool SameColor(Color a, Color b) =>
