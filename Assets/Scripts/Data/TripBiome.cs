@@ -26,6 +26,8 @@ namespace TrainManager.Data
     {
         public string biomeId;
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «biome.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("biome." + biomeId, displayName);
         public Color skyColor = new Color(0.55f, 0.75f, 0.95f);
         public Color hillsColor = new Color(0.35f, 0.55f, 0.35f);
         public Color groundColor = new Color(0.3f, 0.5f, 0.25f);

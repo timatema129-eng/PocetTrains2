@@ -22,6 +22,8 @@ namespace TrainManager.Data
 
         [Header("Info")]
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «train.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("train." + trainId, displayName);
         public TrainRarity rarity;
 
         [Header("Stats")]

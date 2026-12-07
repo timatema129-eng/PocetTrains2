@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -45,7 +46,7 @@ namespace TrainManager.UI
             if (root == null || !root.IsReady) return;
 
             var sb = new StringBuilder();
-            sb.Append(root.Wallet.Dollars).Append('|').Append(root.Parts.Scrap).Append('|').Append(lastDrop);
+            sb.Append(Loc.Current).Append('|').Append(root.Wallet.Dollars).Append('|').Append(root.Parts.Scrap).Append('|').Append(lastDrop);
             foreach (PartStack s in root.Parts.AllParts) sb.Append('|').Append(s.trainId).Append(':').Append(s.count);
             sb.Append('|').Append(root.State.wallet.boxes.Count);
             string sig = sb.ToString();
@@ -60,38 +61,38 @@ namespace TrainManager.UI
                 if (r != null) Destroy(r.gameObject);
             rows.Clear();
 
-            AddRow($"<b>Боксы</b> · {root.Wallet.Dollars} $ · лом {root.Parts.Scrap}");
+            AddRow(Loc.T("boxes.header", root.Wallet.Dollars, root.Parts.Scrap));
             foreach (BoxConfig box in root.Database.boxes)
             {
                 if (box == null) continue;
                 BoxConfig captured = box;
                 int owned = root.Parts.GetOwnedBoxes(box.boxId);
-                ListRow row = AddRow($"  {box.displayName} ({RarityName(box.rarity)}){(owned > 0 ? $" · в наличии {owned}" : "")}",
-                    owned > 0 ? "Открыть бесплатно" : $"Открыть {box.priceDollars} $",
+                ListRow row = AddRow($"  {box.Name} ({RarityName(box.rarity)}){(owned > 0 ? " · " + Loc.T("boxes.owned", owned) : "")}",
+                    owned > 0 ? Loc.T("boxes.open_free") : Loc.T("boxes.open_price", box.priceDollars),
                     () => Open(captured));
                 row.SetIcon(box.icon);
                 row.button.interactable = root.Parts.CanOpenBox(box, out _);
             }
             if (!string.IsNullOrEmpty(lastDrop)) AddRow($"  <color=#ffd24a>{lastDrop}</color>");
 
-            AddRow("<b>Детали поездов</b>");
+            AddRow(Loc.T("boxes.parts_header"));
             foreach (TrainData model in root.Database.trains)
             {
                 if (model == null) continue;
                 TrainData captured = model;
                 ListRow row = AddRow(
-                    $"  «{model.displayName}» ({RarityName(model.rarity)}) · деталей {root.Parts.GetParts(model.trainId)}/{model.partsRequiredForAssembly}",
-                    "Собрать", () => root.Parts.TryAssemble(captured));
+                    "  " + Loc.T("boxes.parts_row", model.Name, RarityName(model.rarity), root.Parts.GetParts(model.trainId), model.partsRequiredForAssembly),
+                    Loc.T("boxes.assemble"), () => root.Parts.TryAssemble(captured));
                 row.button.interactable = root.Parts.CanAssemble(model, out _);
             }
             if (root.Database.startCity != null)
-                AddRow($"  Собранный поезд появится в городе {root.Database.startCity.displayName}");
+                AddRow("  " + Loc.T("boxes.assembled_where", root.Database.startCity.Name));
         }
 
         private void Open(BoxConfig box)
         {
             if (root.Parts.TryOpenBox(box, out TrainData dropped))
-                lastDrop = $"Выпала деталь «{dropped.displayName}»: {root.Parts.GetParts(dropped.trainId)}/{dropped.partsRequiredForAssembly}";
+                lastDrop = Loc.T("boxes.dropped", dropped.Name, root.Parts.GetParts(dropped.trainId), dropped.partsRequiredForAssembly);
         }
 
         private ListRow AddRow(string text, string buttonText = null, UnityEngine.Events.UnityAction onClick = null)
@@ -107,9 +108,9 @@ namespace TrainManager.UI
         {
             switch (rarity)
             {
-                case TrainRarity.Rare: return "редкий";
-                case TrainRarity.Epic: return "эпический";
-                default: return "обычный";
+                case TrainRarity.Rare: return Loc.T("rarity.rare");
+                case TrainRarity.Epic: return Loc.T("rarity.epic");
+                default: return Loc.T("rarity.common");
             }
         }
     }

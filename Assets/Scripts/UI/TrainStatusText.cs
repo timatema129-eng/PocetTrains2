@@ -3,6 +3,7 @@ using UnityEngine;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -29,7 +30,7 @@ namespace TrainManager.UI
             TrainInstance train = selection != null ? selection.Selected : root.Trains.GetTrainByIndex(0);
             if (train == null)
             {
-                text.text = "Нет поезда";
+                text.text = Loc.T("status.no_train");
                 return;
             }
 
@@ -38,35 +39,36 @@ namespace TrainManager.UI
             {
                 case TrainState.Moving:
                     root.Trains.GetPosition(train, out _, out string nextId, out _);
-                    line = $"В пути: {root.Trains.DescribeStops(train.trip.stopIds)} — " +
-                           $"{root.Trains.GetTripProgress(train) * 100f:0}%\n" +
-                           $"Следующая остановка: {CityName(nextId)}, до конечной {root.Trains.GetSecondsLeft(train):0.0} с, прибыть сейчас — {root.Trains.GetSkipPrice(train)} $";
+                    line = Loc.T("status.moving", root.Trains.DescribeStops(train.trip.stopIds),
+                               root.Trains.GetTripProgress(train) * 100f, CityName(nextId),
+                               root.Trains.GetSecondsLeft(train), root.Trains.GetSkipPrice(train));
                     break;
                 case TrainState.Arrived:
-                    line = $"Прибыл: {CityName(train.currentCityId)}";
+                    line = Loc.T("status.arrived", CityName(train.currentCityId));
                     break;
                 case TrainState.Stranded:
-                    line = "Сломался на линии — буксировка в списке «Поезда»";
+                    line = Loc.T("status.stranded");
                     break;
                 case TrainState.OutOfFuel:
-                    line = $"Нет топлива: {CityName(train.currentCityId)} — заправь в окне станции";
+                    line = Loc.T("status.out_of_fuel", CityName(train.currentCityId));
                     break;
                 default:
-                    line = $"Стоит: {CityName(train.currentCityId)}";
+                    line = Loc.T("status.idle", CityName(train.currentCityId));
                     break;
             }
 
             TrainData model = root.Trains.GetModel(train);
-            text.text = $"Поезд «{root.Trains.GetDisplayName(train)}» ({train.instanceId}) · {TrainStats.Describe(train, model)}\n" +
-                        $"Состояние: {train.state}, вагонов {root.Wagons.GetTrainUsedSlots(train)}/{root.Wagons.GetTrainCapacity(train)}, " +
-                        $"топливо {train.fuel:0.#}/{root.Fuel.GetCapacity(train):0.#}, " +
-                        $"состояние {train.condition:0}% ({MaintenanceService.Describe(train.breakdown)})\n{line}";
+            text.text = Loc.T("status.train", root.Trains.GetDisplayName(train), train.instanceId, TrainStats.Describe(train, model)) + "\n" +
+                        Loc.T("status.details", Loc.T("train_state." + train.state),
+                            root.Wagons.GetTrainUsedSlots(train), root.Wagons.GetTrainCapacity(train),
+                            train.fuel, root.Fuel.GetCapacity(train),
+                            train.condition, MaintenanceService.Describe(train.breakdown)) + "\n" + line;
         }
 
         private string CityName(string cityId)
         {
             CityData city = root.Database.GetCity(cityId);
-            return city != null ? city.displayName : "?";
+            return city != null ? city.Name : "?";
         }
     }
 }

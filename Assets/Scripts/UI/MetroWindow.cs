@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -50,7 +51,7 @@ namespace TrainManager.UI
 
             MetroState m = root.Metro.Get(city);
             var sb = new StringBuilder();
-            sb.Append(root.Wallet.Coins);
+            sb.Append(Loc.Current).Append(root.Wallet.Coins);
             if (m != null)
             {
                 sb.Append('|').Append(string.Join(",", m.branches)).Append('|').Append(Mathf.FloorToInt(m.condition))
@@ -69,46 +70,44 @@ namespace TrainManager.UI
             rows.Clear();
 
             MetroTier tier = root.Database.GetMetroTier(city);
-            if (titleText != null) titleText.text = $"Метро · {city.displayName}" + (tier != null ? $" ({tier.displayName})" : "");
+            if (titleText != null) titleText.text = Loc.T("metro.title", city.Name) + (tier != null ? $" ({tier.Name})" : "");
 
             if (tier == null)
             {
-                AddRow("Метро бывает только в крупных городах");
+                AddRow(Loc.T("metro.only_big"));
                 return;
             }
 
             if (m == null)
             {
-                AddRow($"Метро — пассивный доход, отдельно от перевозок. Здесь можно открыть до {tier.maxBranches} веток " +
-                       $"по {tier.maxStationsPerBranch} станций.");
-                ListRow build = AddRow("<b>Построить метро</b> (первая ветка, 1 станция)", $"Построить {root.Database.metroBuildCoins}",
+                AddRow(Loc.T("metro.intro", tier.maxBranches, tier.maxStationsPerBranch));
+                ListRow build = AddRow(Loc.T("metro.build_row"), Loc.T("metro.build", root.Database.metroBuildCoins),
                     () => root.Metro.TryBuild(city));
                 build.button.interactable = root.Metro.CanBuild(city, out _);
                 return;
             }
 
             float perHour = root.Metro.GetIncomePerHour(m);
-            AddRow($"<b>Доход {perHour:0} монет/ч</b> пока игра открыта, {perHour * root.Database.metroOfflineShare:0}/ч пока закрыта " +
-                   $"(станций {root.Metro.TotalStations(m)})");
-            ListRow cash = AddRow($"  Касса: {(long)m.pendingCoins} монет", "Забрать", () => root.Metro.TryCollect(city));
+            AddRow(Loc.T("metro.income", perHour, perHour * root.Database.metroOfflineShare, root.Metro.TotalStations(m)));
+            ListRow cash = AddRow("  " + Loc.T("metro.cash", (long)m.pendingCoins), Loc.T("common.collect"), () => root.Metro.TryCollect(city));
             cash.button.interactable = m.pendingCoins >= 1.0;
 
             if (m.condition > 0f)
             {
                 long price = root.Metro.GetMaintenancePrice(m);
-                ListRow to = AddRow($"  Поезда метро: {m.condition:0}% (изнашиваются вдвое медленнее обычных)",
-                    $"ТО {price}", () => root.Metro.TryMaintain(city));
+                ListRow to = AddRow("  " + Loc.T("metro.condition", m.condition),
+                    Loc.T("common.service_price", price), () => root.Metro.TryMaintain(city));
                 to.button.interactable = price > 0 && root.Wallet.CanAfford(Currency.Coins, price);
             }
             else
             {
                 long price = root.Metro.GetRenewPrice(m);
-                ListRow renew = AddRow("  <color=#ff6060>Поезда метро износились — метро стоит</color>",
-                    $"Новые поезда {price}", () => root.Metro.TryRenew(city));
+                ListRow renew = AddRow("  <color=#ff6060>" + Loc.T("metro.worn_out") + "</color>",
+                    Loc.T("metro.renew", price), () => root.Metro.TryRenew(city));
                 renew.button.interactable = root.Wallet.CanAfford(Currency.Coins, price);
             }
 
-            AddRow("<b>Схема</b>");
+            AddRow(Loc.T("metro.scheme"));
             long stationPrice = root.Metro.GetStationPrice(m);
             for (int b = 0; b < m.branches.Count; b++)
             {
@@ -117,14 +116,14 @@ namespace TrainManager.UI
                 var scheme = new StringBuilder();
                 for (int s = 0; s < tier.maxStationsPerBranch; s++)
                     scheme.Append(s < m.branches[b] ? $"<color={color}>●</color>" : "<color=#555>○</color>").Append(s < tier.maxStationsPerBranch - 1 ? "─" : "");
-                ListRow row = AddRow($"  <color={color}>Ветка {b + 1}</color>  {scheme}",
-                    m.branches[b] < tier.maxStationsPerBranch ? $"+станция {stationPrice}" : "Ветка готова",
+                ListRow row = AddRow($"  <color={color}>{Loc.T("metro.branch", b + 1)}</color>  {scheme}",
+                    m.branches[b] < tier.maxStationsPerBranch ? Loc.T("metro.add_station", stationPrice) : Loc.T("metro.branch_done"),
                     () => root.Metro.TryAddStation(city, branch));
                 row.button.interactable = root.Metro.CanAddStation(city, branch, out _);
             }
             if (m.branches.Count < tier.maxBranches)
             {
-                ListRow br = AddRow($"  Новая ветка ({m.branches.Count}/{tier.maxBranches})", $"Ветка {root.Metro.GetBranchPrice(m)}",
+                ListRow br = AddRow("  " + Loc.T("metro.new_branch", m.branches.Count, tier.maxBranches), Loc.T("metro.branch_price", root.Metro.GetBranchPrice(m)),
                     () => root.Metro.TryAddBranch(city));
                 br.button.interactable = root.Metro.CanAddBranch(city, out _);
             }

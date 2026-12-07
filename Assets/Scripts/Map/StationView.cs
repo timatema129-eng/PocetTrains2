@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Map
 {
@@ -34,11 +35,14 @@ namespace TrainManager.Map
         private void Awake()
         {
             Apply();
+            Loc.Changed += Apply;
 
             Button button = GetComponent<Button>();
             if (button != null)
                 button.onClick.AddListener(() => Clicked?.Invoke(this));
         }
+
+        private void OnDestroy() => Loc.Changed -= Apply;
 
         private void Apply()
         {
@@ -46,7 +50,7 @@ namespace TrainManager.Map
 
             Rect.anchoredPosition = city.mapPosition;
             if (label != null)
-                label.text = city.displayName;
+                label.text = city.Name;
         }
 
         public void SetHighlight(Color color)

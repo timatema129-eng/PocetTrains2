@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using TrainManager.Core;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -12,6 +13,10 @@ namespace TrainManager.UI
 
         private long shownCoins = -1, shownDollars = -1;
 
+        private void OnEnable() => Loc.Changed += ForceRefresh;
+        private void OnDisable() => Loc.Changed -= ForceRefresh;
+        private void ForceRefresh() => shownCoins = -1;
+
         private void Update()
         {
             if (root == null || text == null || !root.IsReady) return;
@@ -21,7 +26,7 @@ namespace TrainManager.UI
 
             shownCoins = coins;
             shownDollars = dollars;
-            text.text = $"Монеты: {coins}    Доллары: {dollars}";
+            text.text = Loc.T("wallet.balance", coins, dollars);
         }
     }
 }

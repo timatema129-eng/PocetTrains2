@@ -15,6 +15,8 @@ namespace TrainManager.Data
 
         [Header("Info")]
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «region.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("region." + regionId, displayName);
 
         [Header("Price")]
         [Tooltip("Цена открытия региона в монетах. 0 — открыт с начала игры")]

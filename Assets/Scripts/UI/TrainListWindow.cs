@@ -6,6 +6,7 @@ using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Map;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -94,7 +95,7 @@ namespace TrainManager.UI
                 string id = train.instanceId;
                 ListRow row = Instantiate(rowTemplate, listContainer);
                 row.gameObject.SetActive(true);
-                row.Set(Describe(train), "Показать", () => Show(id));
+                row.Set(Describe(train), Loc.T("common.show"), () => Show(id));
                 if (train.IsMoving)
                 {
                     // Мгновенно доехать за доллары (1 $ за минуту пути)
@@ -107,9 +108,9 @@ namespace TrainManager.UI
                     }
                 }
                 else if (train.state == TrainState.Stranded)
-                    row.SetSecond($"Буксир {root.Maintenance.GetTowPrice(train)}", () => root.Maintenance.TryTow(root.State.FindTrain(id)));
+                    row.SetSecond(Loc.T("trains.tow", root.Maintenance.GetTowPrice(train)), () => root.Maintenance.TryTow(root.State.FindTrain(id)));
                 else
-                    row.SetSecond("Разобрать", () => root.Parts.TryDisassemble(root.State.FindTrain(id)));
+                    row.SetSecond(Loc.T("trains.disassemble"), () => root.Parts.TryDisassemble(root.State.FindTrain(id)));
                 rows.Add(row);
                 rowTrainIds.Add(id);
             }
@@ -135,33 +136,34 @@ namespace TrainManager.UI
         }
 
         /// <summary>Подпись кнопки мгновенного прибытия: «Сразу 3 $» (кнопка узкая).</summary>
-        private string SkipLabel(TrainInstance train) => $"Сразу {root.Trains.GetSkipPrice(train)} $";
+        private string SkipLabel(TrainInstance train) => Loc.T("trains.skip_short", root.Trains.GetSkipPrice(train));
 
         private string Describe(TrainInstance train)
         {
-            string name = $"«{root.Trains.GetDisplayName(train)}» {train.instanceId}";
+            string name = Loc.T("common.quoted", root.Trains.GetDisplayName(train)) + " " + train.instanceId;
             string where;
             if (train.state == TrainState.Stranded)
             {
                 root.Trains.GetPosition(train, out string aId, out string bId, out _);
                 CityData a = root.Database.GetCity(aId);
                 CityData b = root.Database.GetCity(bId);
-                where = $"<color=#ff6060>сломался на линии {(a != null ? a.displayName : "?")} — {(b != null ? b.displayName : "?")}, нужна буксировка</color>";
+                where = "<color=#ff6060>" + Loc.T("trains.stranded", a != null ? a.Name : "?", b != null ? b.Name : "?") + "</color>";
             }
             else if (train.IsMoving)
             {
                 root.Trains.GetPosition(train, out _, out string nextId, out _);
                 CityData next = root.Database.GetCity(nextId);
-                where = $"в пути → {(next != null ? next.displayName : "?")}, {root.Trains.GetTripProgress(train) * 100f:0}%";
+                where = Loc.T("trains.moving", next != null ? next.Name : "?", root.Trains.GetTripProgress(train) * 100f);
             }
             else
             {
                 CityData city = root.Database.GetCity(train.currentCityId);
-                where = $"{(city != null ? city.displayName : "?")}, {(train.state == TrainState.OutOfFuel ? "нет топлива" : "стоит")}";
+                where = $"{(city != null ? city.Name : "?")}, {(train.state == TrainState.OutOfFuel ? Loc.T("train_state.OutOfFuel") : Loc.T("train_state.Idle"))}";
             }
             TrainData model = root.Trains.GetModel(train);
             return $"{name} · {TrainStats.QualityLabel(train, model)}\n{TrainStats.Describe(train, model)} · " +
-                   $"{train.condition:0}% {MaintenanceService.Describe(train.breakdown)} · лом при разборке {root.Parts.GetScrapFor(train)}\n{where} · вагонов {root.Wagons.GetTrainUsedSlots(train)}/{root.Wagons.GetTrainCapacity(train)}";
+                   Loc.T("trains.condition", train.condition, MaintenanceService.Describe(train.breakdown), root.Parts.GetScrapFor(train)) +
+                   "\n" + where + " · " + Loc.T("trains.wagons", root.Wagons.GetTrainUsedSlots(train), root.Wagons.GetTrainCapacity(train));
         }
     }
 }

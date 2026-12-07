@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Trains;
+using TrainManager.Localization;
 
 namespace TrainManager.UI
 {
@@ -136,7 +137,7 @@ namespace TrainManager.UI
             if (skipButton.gameObject.activeSelf != show) skipButton.gameObject.SetActive(show);
             if (!show) return;
             skipButton.interactable = root.Trains.CanSkipTrip(train, out _);
-            if (skipLabel != null) skipLabel.text = $"Прибыть сейчас {root.Trains.GetSkipPrice(train)} $";
+            if (skipLabel != null) skipLabel.text = Loc.T("trip.skip", root.Trains.GetSkipPrice(train));
         }
 
         private void OnEnable()
@@ -164,7 +165,7 @@ namespace TrainManager.UI
             UpdateSkipButton(train);
             if (train == null || stage == null)
             {
-                if (caption != null) caption.text = "Выбери поезд в пути";
+                if (caption != null) caption.text = Loc.T("trip.pick_train");
                 return;
             }
 
@@ -202,11 +203,11 @@ namespace TrainManager.UI
             if (caption != null)
             {
                 CityData here = root.Database.GetCity(train.currentCityId);
-                string state = train.state == TrainState.Stranded ? "<color=#ff6060>сломался на линии</color>"
-                    : moving && speedFactor < 1f && legT > 0.5f ? $"подъезжает к станции {(next != null ? next.displayName : "?")}"
-                    : moving ? $"→ {(next != null ? next.displayName : "?")}, участок {legT * 100f:0}%, вся поездка {root.Trains.GetTripProgress(train) * 100f:0}%"
-                    : $"стоит на станции {(here != null ? here.displayName : "")}";
-                caption.text = $"«{root.Trains.GetDisplayName(train)}» {state} · {biome?.displayName}";
+                string state = train.state == TrainState.Stranded ? "<color=#ff6060>" + Loc.T("train_state.Stranded") + "</color>"
+                    : moving && speedFactor < 1f && legT > 0.5f ? Loc.T("trip.approaching", next != null ? next.Name : "?")
+                    : moving ? Loc.T("trip.progress", next != null ? next.Name : "?", legT * 100f, root.Trains.GetTripProgress(train) * 100f)
+                    : Loc.T("trip.at_station_named", here != null ? here.Name : "");
+                caption.text = $"{Loc.T("common.quoted", root.Trains.GetDisplayName(train))} {state} · {biome?.Name}";
             }
         }
 
@@ -785,7 +786,7 @@ namespace TrainManager.UI
 
             // Табличка с названием города
             Shape(stationRoot, null, new Color(0.12f, 0.2f, 0.4f), bodyX, PlatformTop + bodyH - 36f, 220f, 30f);
-            MakeLabel(city != null ? city.displayName : cityId, bodyX, PlatformTop + bodyH - 36f, 210f, 30f);
+            MakeLabel(city != null ? city.Name : cityId, bodyX, PlatformTop + bodyH - 36f, 210f, 30f);
 
             // Перрон и фонари
             Shape(stationRoot, null, style.platformColor, -100f, RailY, 760f, 16f);

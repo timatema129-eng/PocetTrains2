@@ -1,5 +1,6 @@
 using UnityEngine;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
@@ -59,19 +60,19 @@ namespace TrainManager.Core
         {
             if (reward == null || reward.IsEmpty) return "—";
             var items = new System.Collections.Generic.List<string>();
-            if (reward.coins > 0) items.Add($"{reward.coins} монет");
+            if (reward.coins > 0) items.Add(Loc.T("reward.coins", reward.coins));
             if (reward.dollars > 0) items.Add($"{reward.dollars} $");
-            if (reward.scrap > 0) items.Add($"{reward.scrap} лома");
+            if (reward.scrap > 0) items.Add(Loc.T("reward.scrap", reward.scrap));
             if (reward.boxIds != null)
                 foreach (string id in reward.boxIds)
                 {
                     BoxConfig box = db.GetBox(id);
-                    items.Add(box != null ? box.displayName : id);
+                    items.Add(box != null ? box.Name : id);
                 }
             if (!string.IsNullOrEmpty(reward.partsTrainId) && reward.partsCount > 0)
             {
                 TrainData t = db.GetTrain(reward.partsTrainId);
-                items.Add($"{reward.partsCount} дет. «{(t != null ? t.displayName : reward.partsTrainId)}»");
+                items.Add(Loc.T("reward.parts", reward.partsCount, t != null ? t.Name : reward.partsTrainId));
             }
             return string.Join(", ", items);
         }

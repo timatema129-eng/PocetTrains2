@@ -48,7 +48,7 @@ namespace TrainManager.Data
                 for (int i = 0; i < stops.Count; i++)
                 {
                     if (i > 0) sb.Append(" — ");
-                    sb.Append(stops[i] != null ? stops[i].displayName : "?");
+                    sb.Append(stops[i] != null ? stops[i].Name : "?");
                 }
                 return sb.ToString();
             }

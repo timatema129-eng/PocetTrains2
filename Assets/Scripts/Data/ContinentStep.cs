@@ -21,6 +21,10 @@ namespace TrainManager.Data
         [UnityEngine.Tooltip("Что даёт открытие, текстом для игрока (видно в окне закрытой станции)")]
         public string rewardText;
 
+        /// <summary>Название главы и награда на языке игрока (names.txt: chapter.ID и chapter_reward.ID).</summary>
+        public string ChapterName => TrainManager.Localization.Loc.Name("chapter." + regionId, chapterName);
+        public string RewardText => TrainManager.Localization.Loc.Name("chapter_reward." + regionId, rewardText);
+
         [UnityEngine.Tooltip("Крючки: ID механик, которые включаются вместе с материком. " +
                              "Код механики спрашивает root.Network.HasFeature(\"teleport\")")]
         public List<string> unlocksFeatures = new List<string>();

@@ -11,6 +11,8 @@ namespace TrainManager.Data
     {
         public string boxId;
         public string displayName;
+        /// <summary>Название на языке игрока (Assets/Resources/Localization/names.txt, ключ «box.ID»). Нет перевода — displayName.</summary>
+        public string Name => TrainManager.Localization.Loc.Name("box." + boxId, displayName);
         public TrainRarity rarity;
         [UnityEngine.Tooltip("Цена в долларах (черновик)")]
         public int priceDollars;
