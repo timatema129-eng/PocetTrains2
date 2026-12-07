@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 9;
-        public const string LayoutVersion = "UI 9 (07.12)";
+        public const int LayoutBuild = 10;
+        public const string LayoutVersion = "UI 10 (07.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -337,6 +337,8 @@ namespace TrainManager.EditorTools
             WalletText wallet = walletLabel.gameObject.AddComponent<WalletText>();
             wallet.root = root;
             wallet.text = walletLabel;
+            wallet.coinIcon = LoadSprite(CurrencyArt + "coin.png", 256);
+            wallet.dollarIcon = LoadSprite(CurrencyArt + "dollar.png", 256);
 
             // Составление маршрута: текст + кнопки «Отправить», «Сбросить», «Отмена» (скрыто, пока не нажат «Маршрут»)
             var panelGo = new GameObject("RoutePlanner", typeof(RectTransform));
@@ -1032,6 +1034,7 @@ namespace TrainManager.EditorTools
 
         private const string BoxesArt = "Assets/Art/Boxes/";
         private const string TripArt = "Assets/Art/Trip/";
+        private const string CurrencyArt = "Assets/Art/UI/Currency/";
 
         /// <summary>Картинки боксов по boxId (Assets/Art/Boxes/box_common.png …), если не заданы.</summary>
         private static void AssignBoxIcons(GameDatabase database)
@@ -1075,38 +1078,78 @@ namespace TrainManager.EditorTools
         }
 
         /// <summary>
-        /// Арт вида сбоку: лесная панорама и объекты вдоль дороги (ёлка, куст, камень, пень) — для «Леса»;
-        /// камень и пень — для «Степи и гор». Остальные локации пока рисуются фигурами. Только пустые поля.
+        /// Арт вида сбоку (временный арт Артема, 07.12): панорамы фона и объекты вдоль дороги.
+        /// Лес — лесная панорама, ёлка, куст, камень, пень. Зима, пустыня, саванна, тропики — свои панорамы и объекты;
+        /// Сахара — панорама пустыни без кактусов вдоль дороги; степь — объекты луга (трава, куст, камень, сено).
+        /// Заполняет только пустые поля; старый набор степи (камень, пень) заменяется на луг.
         /// </summary>
         private static void AssignTripArt(GameDatabase database)
         {
             AddMissingTripBiomes(database);
             if (database.tripBiomes == null) return;
-            Sprite tree = LoadSprite(TripArt + "Decor/tree.png", 256);
-            Sprite bush = LoadSprite(TripArt + "Decor/bush.png", 256);
-            Sprite rock = LoadSprite(TripArt + "Decor/rock.png", 256);
-            Sprite stump = LoadSprite(TripArt + "Decor/stump.png", 256);
+            Sprite D(string name) => LoadSprite(TripArt + "Decor/" + name + ".png", 256);
+            Sprite tree = D("tree"), bush = D("bush"), rock = D("rock"), stump = D("stump");
+
+            Sprite fir = D("winter/fir"), snowBush = D("winter/bush"), snowRock = D("winter/rock"), snowman = D("winter/snowman");
+            Sprite cactus = D("desert/cactus"), tumbleweed = D("desert/tumbleweed"), skull = D("desert/skull"), desertRock = D("desert/rock");
+            Sprite grass = D("meadow/grass"), meadowBush = D("meadow/bush"), meadowRock = D("meadow/rock"), hay = D("meadow/hay");
+            Sprite palm = D("tropics/palm"), fern = D("tropics/fern"), tropicRock = D("tropics/rock"), flower = D("tropics/flower");
+
             foreach (TripBiome biome in database.tripBiomes)
             {
                 if (biome == null) continue;
                 if (biome.decorSprites == null) biome.decorSprites = new System.Collections.Generic.List<Sprite>();
-                if (biome.biomeId == "forest")
+                switch (biome.biomeId)
                 {
-                    if (biome.background == null)
-                    {
-                        biome.background = LoadSprite(TripArt + "forest_panorama.png", 4096);
-                        if (biome.background != null) biome.groundColor = new Color(0.36f, 0.58f, 0.05f); // трава как на панораме
-                    }
-                    if (biome.decorSprites.Count == 0)
-                        foreach (Sprite sp in new[] { tree, tree, bush, bush, rock, stump }) // ёлок и кустов чаще
-                            if (sp != null) biome.decorSprites.Add(sp);
-                }
-                else if (biome.biomeId == "steppe" && biome.decorSprites.Count == 0)
-                {
-                    foreach (Sprite sp in new[] { rock, rock, stump })
-                        if (sp != null) biome.decorSprites.Add(sp);
+                    case "forest":
+                        // трава как на панораме
+                        SetPanorama(biome, "forest_panorama.png", new Color(0.36f, 0.58f, 0.05f));
+                        FillDecor(biome, tree, tree, bush, bush, rock, stump); // ёлок и кустов чаще
+                        break;
+                    case "winter":
+                        SetPanorama(biome, "winter_panorama.png", new Color(0.9f, 0.94f, 0.99f));
+                        FillDecor(biome, fir, fir, fir, snowBush, snowBush, snowRock, snowman);
+                        break;
+                    case "desert":
+                        SetPanorama(biome, "desert_panorama.png", new Color(0.9f, 0.62f, 0.31f));
+                        FillDecor(biome, cactus, cactus, tumbleweed, tumbleweed, desertRock, skull);
+                        break;
+                    case "sahara":
+                        SetPanorama(biome, "desert_panorama.png", new Color(0.9f, 0.62f, 0.31f));
+                        FillDecor(biome, tumbleweed, tumbleweed, desertRock, desertRock, skull);
+                        break;
+                    case "savanna":
+                        SetPanorama(biome, "savanna_panorama.png", new Color(0.75f, 0.6f, 0.13f));
+                        FillDecor(biome, grass, grass, meadowBush, meadowBush, meadowRock);
+                        break;
+                    case "steppe":
+                        // старый набор (камень, камень, пень) — заменить на луг
+                        if (biome.decorSprites.TrueForAll(sp => sp == null || sp == rock || sp == stump))
+                            biome.decorSprites.Clear();
+                        FillDecor(biome, grass, grass, meadowBush, meadowRock, hay);
+                        break;
+                    case "tropics":
+                        SetPanorama(biome, "tropics_panorama.png", new Color(0.36f, 0.62f, 0.29f));
+                        FillDecor(biome, palm, palm, fern, fern, flower, tropicRock);
+                        break;
                 }
             }
+        }
+
+        /// <summary>Панорама фона локации, если ещё не задана; земля перекрашивается под низ панорамы.</summary>
+        private static void SetPanorama(TripBiome biome, string file, Color ground)
+        {
+            if (biome.background != null) return;
+            biome.background = LoadSprite(TripArt + file, 4096);
+            if (biome.background != null) biome.groundColor = ground;
+        }
+
+        /// <summary>Объекты вдоль дороги, если список пуст (повтор в списке — объект встречается чаще).</summary>
+        private static void FillDecor(TripBiome biome, params Sprite[] sprites)
+        {
+            if (biome.decorSprites.Count > 0) return;
+            foreach (Sprite sp in sprites)
+                if (sp != null) biome.decorSprites.Add(sp);
         }
 
         // ================= Окна =================
