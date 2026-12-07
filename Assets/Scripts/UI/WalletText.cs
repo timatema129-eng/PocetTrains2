@@ -17,6 +17,11 @@ namespace TrainManager.UI
         private void OnDisable() => Loc.Changed -= ForceRefresh;
         private void ForceRefresh() => shownCoins = -1;
 
+        private void Start()
+        {
+            DevModeButton.CreateIfNeeded(); // ВРЕМЕННО: кнопка режима разработчика под валютой
+        }
+
         private void Update()
         {
             if (root == null || text == null || !root.IsReady) return;
