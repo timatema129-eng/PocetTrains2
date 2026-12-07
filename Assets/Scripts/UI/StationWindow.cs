@@ -117,6 +117,49 @@ namespace TrainManager.UI
             planner.Begin(train);
         }
 
+        /// <summary>
+        /// Строки депо: «Снять в депо» для поезда, который стоит здесь; список поездов в депо с кнопками
+        /// «Поставить сюда» и «Заменить» (новый забирает ветку стоящего здесь поезда).
+        /// </summary>
+        private void AddDepotRows(TrainInstance train)
+        {
+            if (train != null)
+            {
+                ListRow remove = AddRow(Loc.T("depot.remove_hint"), Loc.T("depot.remove"),
+                    () => root.Depot.TryRemove(TrainHere()));
+                if (remove.button != null) remove.button.interactable = root.Depot.CanRemove(train, out _);
+            }
+
+            List<TrainInstance> depot = root.Depot.GetDepotTrains();
+            if (depot.Count == 0 || !root.Network.IsCityAccessible(City)) return;
+
+            long price = root.Depot.GetPlacePrice();
+            AddRow(Loc.T("depot.header", depot.Count));
+            CityData here = City;
+            foreach (TrainInstance d in depot)
+            {
+                string id = d.instanceId;
+                TrainData model = root.Trains.GetModel(d);
+                ListRow row = AddRow("  " + Loc.T("common.quoted", root.Trains.GetDisplayName(d)) + " " + id + " · " +
+                                     TrainStats.Describe(d, model),
+                    Loc.T("depot.place", price), () =>
+                    {
+                        TrainInstance placed = root.State.FindTrain(id);
+                        if (root.Depot.TryPlace(placed, here) && selection != null) selection.Select(placed);
+                    });
+                if (row.button != null) row.button.interactable = root.Depot.CanPlace(d, here, out _);
+                if (train != null)
+                {
+                    row.SetSecond(Loc.T("depot.swap", price), () =>
+                    {
+                        TrainInstance incoming = root.State.FindTrain(id);
+                        if (root.Depot.TrySwap(TrainHere(), incoming) && selection != null) selection.Select(incoming);
+                    });
+                    if (row.button2 != null) row.button2.interactable = root.Depot.CanSwap(train, d, out _);
+                }
+            }
+        }
+
         private void Expand()
         {
             if (City != null) root.Wagons.TryExpandStation(City);
@@ -145,6 +188,7 @@ namespace TrainManager.UI
         {
             var sb = new StringBuilder();
             sb.Append(Loc.Current).Append('|').Append(City.cityId).Append('|');
+            sb.Append(root.Depot.GetDepotTrains().Count).Append(':').Append(root.State.depotPlacements).Append('|'); // депо
             TrainInstance train = TrainHere();
             sb.Append(train != null ? train.instanceId : "-").Append('|');
             if (train != null) sb.Append(string.Join(",", train.wagonIds)).Append('|');
@@ -243,6 +287,9 @@ namespace TrainManager.UI
                         () => root.Maintenance.TryRepair(TrainHere(), true));
                 }
             }
+
+            // ---- Депо: снять поезд, поставить из депо сюда, заменить ----
+            AddDepotRows(train);
 
             // ---- Служебные вагоны ----
             if (train != null)

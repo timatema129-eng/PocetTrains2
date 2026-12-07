@@ -25,6 +25,9 @@ namespace TrainManager.Core
         /// <summary>Счётчик для уникальных ID экземпляров (поездов, вагонов...).</summary>
         public int nextInstanceNumber = 1;
 
+        /// <summary>Сколько раз поезд ставили из депо на карту или меняли (каждая следующая установка дороже).</summary>
+        public int depotPlacements;
+
         public List<TrainInstance> trains = new List<TrainInstance>();
 
         public Wallet wallet = new Wallet();

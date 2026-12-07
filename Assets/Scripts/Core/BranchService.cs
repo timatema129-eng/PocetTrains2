@@ -274,6 +274,72 @@ namespace TrainManager.Core
             events.RaiseBranchChanged(train);
         }
 
+        // ================= Депо и замена (DepotService) =================
+
+        /// <summary>Поезд уходит в депо: ветка и цвет освобождаются (пути на участках становятся свободными).</summary>
+        public void ClearForDepot(TrainInstance train)
+        {
+            if (train == null) return;
+            train.branchStopIds.Clear();
+            train.branchColorIndex = -1;
+            dirty = true;
+            events.RaiseBranchChanged(train);
+        }
+
+        /// <summary>Замена: новый поезд забирает ветку и цвет старого, старый остаётся без ветки.</summary>
+        public void TransferBranch(TrainInstance from, TrainInstance to)
+        {
+            if (from == null || to == null) return;
+            Ensure(from);
+            to.branchStopIds = new List<string>(from.branchStopIds);
+            to.branchColorIndex = from.branchColorIndex;
+            from.branchStopIds.Clear();
+            from.branchColorIndex = -1;
+            dirty = true;
+            events.RaiseBranchChanged(to);
+        }
+
+        // ================= Продажа дороги =================
+
+        /// <summary>Разобрать дорогу можно, если по ней не идёт ни одна ветка и никто по ней сейчас не едет.</summary>
+        public bool CanSellRoad(RailwayLineData line, out string reason)
+        {
+            if (!network.IsLineOwned(line))
+            {
+                reason = Loc.T("line.not_owned_short");
+                return false;
+            }
+            if (CountBranchesOn(line) > 0)
+            {
+                reason = Loc.T("line.sell_has_branches");
+                return false;
+            }
+            foreach (TrainInstance t in state.trains)
+            {
+                if (t == null || t.trip == null || !t.trip.IsActive) continue;
+                for (int k = 0; k < t.trip.LastIndex; k++)
+                {
+                    if (line.Connects(t.trip.stopIds[k], t.trip.stopIds[k + 1]))
+                    {
+                        reason = Loc.T("line.sell_train_on_it");
+                        return false;
+                    }
+                }
+            }
+            reason = null;
+            return true;
+        }
+
+        public bool TrySellRoad(RailwayLineData line)
+        {
+            if (!CanSellRoad(line, out string reason))
+            {
+                Debug.LogWarning($"[Branch] Разобрать дорогу нельзя: {reason}");
+                return false;
+            }
+            return network.SellLine(line);
+        }
+
         /// <summary>ТОЛЬКО ДЛЯ СТРЕСС-ТЕСТА: задать ветку без проверок и оплаты.</summary>
         public void DebugSetBranch(TrainInstance train, IReadOnlyList<CityData> stops)
         {
@@ -302,6 +368,7 @@ namespace TrainManager.Core
         private void Ensure(TrainInstance train)
         {
             if (train.branchStopIds == null) train.branchStopIds = new List<string>();
+            if (train.inDepot) return; // в депо у поезда нет ни ветки, ни цвета
             if (train.branchStopIds.Count == 0 && !string.IsNullOrEmpty(train.currentCityId))
             {
                 train.branchStopIds.Add(train.currentCityId);

@@ -103,6 +103,7 @@ namespace TrainManager.Core
             Network = new NetworkService(State, database, Wallet, Events);
             Maintenance = new MaintenanceService(State, database, Wallet, Events);
             Branches = new BranchService(State, database, Network, Wallet, Events); // ветки поездов (свой маршрут у каждого)
+            Depot = new DepotService(State, Wallet, Network, Branches, Events); // депо: собранные поезда, установка, замена
             Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet, Branches);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
             Parts = new PartsService(State, database, Wallet, Trains, Events);
@@ -200,6 +201,9 @@ namespace TrainManager.Core
             Debug.Log($"[Game] Тестовый набор: поездов добавлено {created.Count}, вагонов выдано {given}");
         }
 
+        /// <summary>Депо: собранные поезда, установка в город и замена поезда на ветке.</summary>
+        public DepotService Depot { get; private set; }
+
         /// <summary>
         /// Починить сохранение после изменения конфигов: например, если модель поезда удалили из базы.
         /// </summary>
@@ -228,8 +232,8 @@ namespace TrainManager.Core
                     train.breakdown = BreakdownState.Broken;
                 }
 
-                // Город убрали из карты — возвращаем поезд в стартовый город.
-                if (train.state != TrainState.Moving && train.state != TrainState.Stranded &&
+                // Город убрали из карты — возвращаем поезд в стартовый город (поезд в депо не трогаем: у него города нет).
+                if (!train.inDepot && train.state != TrainState.Moving && train.state != TrainState.Stranded &&
                     database.GetCity(train.currentCityId) == null &&
                     database.startCity != null)
                 {

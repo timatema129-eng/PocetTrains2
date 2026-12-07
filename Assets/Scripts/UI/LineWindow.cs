@@ -26,7 +26,7 @@ namespace TrainManager.UI
 
         private LineView view;
         private readonly List<ListRow> rows = new List<ListRow>();
-        private ListRow infoRow, buyRow, trackRow, electricRow;
+        private ListRow infoRow, buyRow, trackRow, electricRow, sellRow;
         private string signature;
         private float nextRefresh;
 
@@ -90,7 +90,7 @@ namespace TrainManager.UI
             foreach (ListRow r in rows)
                 if (r != null) Destroy(r.gameObject);
             rows.Clear();
-            infoRow = buyRow = trackRow = electricRow = null;
+            infoRow = buyRow = trackRow = electricRow = sellRow = null;
 
             if (titleText != null)
                 titleText.text = $"{CityName(Line.cityA)} — {CityName(Line.cityB)}";
@@ -123,6 +123,8 @@ namespace TrainManager.UI
                 else
                     electricRow = AddRow(Loc.T("line.electrify_hint"),
                         Loc.T("line.electrify", root.Network.GetElectrifyPrice(line)), () => root.Network.TryElectrify(line));
+                sellRow = AddRow(Loc.T("line.sell_hint"), Loc.T("line.sell", root.Network.GetSellPrice(line)),
+                    () => root.Branches.TrySellRoad(line));
             }
 
             RefreshLive();
@@ -148,6 +150,14 @@ namespace TrainManager.UI
                 if (trackRow.label != null)
                     trackRow.label.text = Loc.T("line.tracks_branches", tracks, used);
                 if (trackRow.button != null) trackRow.button.interactable = root.Network.CanAddTrack(line, out _);
+            }
+
+            if (sellRow != null && sellRow.button != null)
+            {
+                bool canSell = root.Branches.CanSellRoad(line, out string why);
+                sellRow.button.interactable = canSell;
+                if (sellRow.label != null)
+                    sellRow.label.text = Loc.T("line.sell_hint") + (canSell ? "" : $"\n<color=#b0b4bc>{why}</color>");
             }
 
             if (electricRow != null && electricRow.button != null)

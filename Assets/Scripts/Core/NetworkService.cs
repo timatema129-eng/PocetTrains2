@@ -184,6 +184,44 @@ namespace TrainManager.Core
             return true;
         }
 
+        // ================= Продажа (разборка) дороги =================
+
+        /// <summary>
+        /// Сколько вернут за разборку дороги: половина всего, что в неё вложено по текущим ценам —
+        /// дорога, докупленные пути (путь № N = дорога × N) и электрификация. [Артем 07.12: «за полцены»]
+        /// </summary>
+        public long GetSellPrice(RailwayLineData line)
+        {
+            if (!IsLineOwned(line)) return 0;
+            long road = GetLinePrice(line);
+            long total = road;
+            int tracks = GetTrackCount(line);
+            for (int n = 2; n <= tracks; n++) total += road * n;
+            if (IsElectrified(line)) total += GetElectrifyPrice(line);
+            return total / 2;
+        }
+
+        /// <summary>
+        /// Разобрать дорогу: деньги назад (половина), пути и ток пропадают. Проверки (нет веток, нет поездов в пути)
+        /// делает BranchService.TrySellRoad — здесь только сама операция.
+        /// </summary>
+        public bool SellLine(RailwayLineData line)
+        {
+            if (!IsLineOwned(line)) return false;
+            long refund = GetSellPrice(line);
+            state.ownedLineIds.Remove(line.lineId);
+            LineState ls = state.FindLineState(line.lineId);
+            if (ls != null)
+            {
+                ls.extraTracks = 0;
+                ls.electrified = false;
+            }
+            wallet.Add(Currency.Coins, refund, $"разборка дороги {line.cityA.Name} — {line.cityB.Name}");
+            Debug.Log($"[Network] Дорога {line.cityA.Name} — {line.cityB.Name} разобрана: +{refund}");
+            events.RaiseLineChanged(line);
+            return true;
+        }
+
         // ================= Электрификация =================
 
         public bool IsElectrified(RailwayLineData line)
