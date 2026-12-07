@@ -7,7 +7,7 @@ using TrainManager.Core;
 namespace TrainManager.UI
 {
     /// <summary>
-    /// ВРЕМЕННО, ДЛЯ ТЕСТА. Кнопка «DEV» слева вверху: включает и выключает режим разработчика (DevMode).
+    /// ВРЕМЕННО, ДЛЯ ТЕСТА. Кнопка «DEV» справа вверху, под валютой: включает и выключает режим разработчика (DevMode).
     /// Создаёт себя сама при запуске сцены — в сцене и в сборщике сцены ничего менять не нужно.
     /// Удалить вместе с папкой Assets/Scripts/Dev.
     /// </summary>
@@ -30,8 +30,9 @@ namespace TrainManager.UI
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => CreateIfNeeded();
 
         // Запасной путь — на случай, если сцена уже была загружена к моменту подписки
+        // Ещё один путь — из WalletText.Start (текст валюты точно есть на экране)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void CreateIfNeeded()
+        public static void CreateIfNeeded()
         {
             if (FindAnyObjectByType<DevModeButton>() != null) return;
             if (FindAnyObjectByType<GameRoot>(FindObjectsInactive.Include) == null)
@@ -55,8 +56,8 @@ namespace TrainManager.UI
             var buttonGo = new GameObject("DevModeButton", typeof(RectTransform));
             buttonGo.transform.SetParent(canvasGo.transform, false);
             var rect = (RectTransform)buttonGo.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(30f, -200f); // слева, под верхней панелью и под летящим призом
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-210f, -106f); // справа, прямо под строкой с монетами и долларами
             rect.sizeDelta = new Vector2(200f, 64f);
 
             var self = buttonGo.AddComponent<DevModeButton>();
@@ -86,7 +87,7 @@ namespace TrainManager.UI
             self.label.raycastTarget = false;
 
             self.Refresh();
-            Debug.Log("[Dev] Кнопка DEV создана (слева вверху, под верхней панелью)");
+            Debug.Log("[Dev] Кнопка DEV создана (справа вверху, под монетами и долларами)");
         }
 
         private void Toggle()
