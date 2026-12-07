@@ -37,7 +37,7 @@ namespace TrainManager.EditorTools
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
         public const int LayoutBuild = 10;
-        public const string LayoutVersion = "UI 10 (07.12)";
+        public const string LayoutVersion = "UI 11 (07.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -340,7 +340,7 @@ namespace TrainManager.EditorTools
             wallet.coinIcon = LoadSprite(CurrencyArt + "coin.png", 256);
             wallet.dollarIcon = LoadSprite(CurrencyArt + "dollar.png", 256);
 
-            // Составление маршрута: текст + кнопки «Отправить», «Сбросить», «Отмена» (скрыто, пока не нажат «Маршрут»)
+            // Ветка поезда: текст + кнопки «Отправить/Построить», «Цвет», «Сбросить ветку», «Отмена» (скрыто, пока не нажат «Маршрут»)
             var panelGo = new GameObject("RoutePlanner", typeof(RectTransform));
             panelGo.transform.SetParent(canvasT, false);
             var panelRect = (RectTransform)panelGo.transform;
@@ -348,23 +348,40 @@ namespace TrainManager.EditorTools
             panelRect.anchorMax = new Vector2(0.5f, 0f);
             panelRect.pivot = new Vector2(0.5f, 0f);
             panelRect.anchoredPosition = new Vector2(0f, BottomBarHeight + 10f);
-            panelRect.sizeDelta = new Vector2(1760f, 110f);
+            panelRect.sizeDelta = new Vector2(1760f, 140f);
             Image panelBg = panelGo.AddComponent<Image>();
             panelBg.color = PanelColor;
             panelGo.AddComponent<ExclusivePanel>();
 
-            TMP_Text planText = CreateText("PlanText", panelGo.transform, "", 26, TextAlignmentOptions.MidlineLeft);
+            TMP_Text planText = CreateText("PlanText", panelGo.transform, "", 24, TextAlignmentOptions.MidlineLeft);
+            planText.enableAutoSizing = true;
+            planText.fontSizeMin = 14f;
+            planText.fontSizeMax = 24f;
             RectTransform planRect = planText.rectTransform;
             planRect.anchorMin = new Vector2(0f, 0f);
             planRect.anchorMax = new Vector2(1f, 1f);
-            planRect.offsetMin = new Vector2(20f, 0f);
-            planRect.offsetMax = new Vector2(-860f, 0f);
+            planRect.offsetMin = new Vector2(20f, 4f);
+            planRect.offsetMax = new Vector2(-990f, -4f);
 
-            Button sendButton = CreateButton("SendButton", panelGo.transform, "Отправить", new Vector2(-570f, 0f));
-            Button clearButton = CreateButton("ClearButton", panelGo.transform, "Сбросить", new Vector2(-290f, 0f));
-            Button cancelButton = CreateButton("CancelButton", panelGo.transform, "Отмена", new Vector2(-10f, 0f));
-            Localize(sendButton, "route.send");
-            Localize(clearButton, "route.clear");
+            Button sendButton = CreateButton("SendButton", panelGo.transform, "Отправить", new Vector2(-735f, 0f));
+            Button colorButton = CreateButton("ColorButton", panelGo.transform, "Цвет", new Vector2(-495f, 0f));
+            Button clearButton = CreateButton("ClearButton", panelGo.transform, "Сбросить ветку", new Vector2(-255f, 0f));
+            Button cancelButton = CreateButton("CancelButton", panelGo.transform, "Отмена", new Vector2(-15f, 0f));
+            foreach (Button b in new[] { sendButton, colorButton, clearButton, cancelButton })
+            {
+                ((RectTransform)b.transform).sizeDelta = new Vector2(230f, 100f);
+                TMP_Text t = b.GetComponentInChildren<TMP_Text>(true);
+                if (t != null)
+                {
+                    t.enableAutoSizing = true;
+                    t.fontSizeMin = 16f;
+                    t.fontSizeMax = 28f;
+                }
+            }
+            // «Отправить» не локализуется постоянной надписью: RoutePlanner меняет её на «Построить N»
+            sendButton.GetComponentInChildren<TMP_Text>(true).text = Loc.T("route.send");
+            Localize(colorButton, "line.color");
+            Localize(clearButton, "branch.reset");
             Localize(cancelButton, "common.cancel");
 
             RoutePlanner planner = panelGo.AddComponent<RoutePlanner>();
@@ -375,6 +392,7 @@ namespace TrainManager.EditorTools
             planner.sendButton = sendButton;
             planner.clearButton = clearButton;
             planner.cancelButton = cancelButton;
+            planner.colorButton = colorButton;
             panelGo.SetActive(false);
 
             // Окно станции (скрыто, открывается нажатием на станцию)

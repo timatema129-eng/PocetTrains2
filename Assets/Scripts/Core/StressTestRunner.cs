@@ -103,7 +103,9 @@ namespace TrainManager.Core
             if (train.state == TrainState.OutOfFuel) train.state = TrainState.Idle;
 
             List<CityData> stops = RandomRoute(city, 2 + random.Next(3));
-            if (stops.Count >= 2) root.Trains.TryStartTrip(train, stops);
+            if (stops.Count < 2) return;
+            root.Branches.DebugSetBranch(train, stops); // в тесте ветка = случайная цепочка, без оплаты
+            root.Trains.TryStartTrip(train, stops);
         }
 
         /// <summary>Случайная цепочка городов по купленным линиям без возврата назад.</summary>

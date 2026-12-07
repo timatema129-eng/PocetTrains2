@@ -24,6 +24,17 @@ namespace TrainManager.Core
         /// <summary>Текущая поездка. Если поезд стоит — список городов пустой.</summary>
         public TripState trip = new TripState();
 
+        // ---- Ветка (свой маршрут поезда) ----
+        /// <summary>
+        /// Ветка поезда — цепочка городов, по которой ходит только этот поезд (например, Париж — Бордо — Барселона).
+        /// Поезд ездит только по своей ветке. Продлевается с концов за монеты (BranchService).
+        /// Пусто — ещё не задана (старое сохранение): BranchService заполнит городом, где стоит поезд.
+        /// </summary>
+        public List<string> branchStopIds = new List<string>();
+
+        /// <summary>Цвет ветки — индекс в LinePalette. -1 — ещё не выдан.</summary>
+        public int branchColorIndex = -1;
+
         // ---- Задел на следующие этапы ----
         public float fuel;
         public List<string> wagonIds = new List<string>();

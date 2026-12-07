@@ -32,6 +32,7 @@ namespace TrainManager.Core
         public WagonService Wagons { get; private set; }
         public FuelService Fuel { get; private set; }
         public NetworkService Network { get; private set; }
+        public BranchService Branches { get; private set; }
         public PartsService Parts { get; private set; }
         public MaintenanceService Maintenance { get; private set; }
         public ExchangeService Exchange { get; private set; }
@@ -101,7 +102,8 @@ namespace TrainManager.Core
             Fuel = new FuelService(State, database, Wallet);
             Network = new NetworkService(State, database, Wallet, Events);
             Maintenance = new MaintenanceService(State, database, Wallet, Events);
-            Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet);
+            Branches = new BranchService(State, database, Network, Wallet, Events); // ветки поездов (свой маршрут у каждого)
+            Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet, Branches);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
             Parts = new PartsService(State, database, Wallet, Trains, Events);
             Exchange = new ExchangeService(database, clock, Wallet);
@@ -130,6 +132,7 @@ namespace TrainManager.Core
             Events.RegionUnlocked += region => RequestSave();
             Events.LineBought += line => RequestSave();
             Events.LineChanged += line => RequestSave();
+            Events.BranchChanged += train => RequestSave();
             Events.PartsChanged += () => RequestSave();
             Events.TrainConditionChanged += train => RequestSave();
             Events.WalletChanged += (currency, balance, delta, reason) => RequestSave(); // обмен, покупки, доход

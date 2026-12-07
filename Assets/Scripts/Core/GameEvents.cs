@@ -83,6 +83,11 @@ namespace TrainManager.Core
 
         public void RaiseMetroChanged(string cityId) => MetroChanged?.Invoke(cityId);
 
+        /// <summary>У поезда изменилась ветка (продлена, сброшена, сменён цвет).</summary>
+        public event Action<TrainInstance> BranchChanged;
+
+        public void RaiseBranchChanged(TrainInstance train) => BranchChanged?.Invoke(train);
+
         /// <summary>У линии изменились пути или цвет.</summary>
         public event Action<RailwayLineData> LineChanged;
 
