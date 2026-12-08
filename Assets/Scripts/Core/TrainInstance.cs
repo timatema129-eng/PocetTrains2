@@ -21,6 +21,12 @@ namespace TrainManager.Core
         /// <summary>Город, где стоит поезд. Пока поезд в пути — пустая строка.</summary>
         public string currentCityId;
 
+        /// <summary>
+        /// Поезд лежит в депо (хранилище собранных поездов): его нет на карте, currentCityId пустой.
+        /// Поставить в город — DepotService (платно, с каждым разом дороже).
+        /// </summary>
+        public bool inDepot;
+
         /// <summary>Текущая поездка. Если поезд стоит — список городов пустой.</summary>
         public TripState trip = new TripState();
 

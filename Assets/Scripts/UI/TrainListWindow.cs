@@ -56,7 +56,7 @@ namespace TrainManager.UI
             nextRefresh = Time.unscaledTime + 0.5f;
 
             var sb = new StringBuilder();
-            foreach (TrainInstance t in root.State.trains) sb.Append(t.instanceId).Append(':').Append(t.state == TrainState.Stranded).Append(t.IsMoving).Append(',');
+            foreach (TrainInstance t in root.State.trains) sb.Append(t.instanceId).Append(':').Append(t.state == TrainState.Stranded).Append(t.IsMoving).Append(t.inDepot).Append(',');
             string sig = sb.ToString();
             if (sig != signature)
             {
@@ -155,6 +155,10 @@ namespace TrainManager.UI
                 root.Trains.GetPosition(train, out _, out string nextId, out _);
                 CityData next = root.Database.GetCity(nextId);
                 where = Loc.T("trains.moving", next != null ? next.Name : "?", root.Trains.GetTripProgress(train) * 100f);
+            }
+            else if (train.inDepot)
+            {
+                where = Loc.T("depot.in_depot");
             }
             else
             {
