@@ -110,15 +110,50 @@ namespace TrainManager.Data
         [Min(0)] public int stationExpandPriceStep = 0;
 
         [Header("Boxes and parts (черновик баланса)")]
-        [Tooltip("Три бокса: обычный, редкий, эпический. Открываются только за доллары")]
+        [Tooltip("Обычный, редкий, эпический (детали маглевов любых открытых регионов). Не продаются: находят и открывают за доллары. " +
+                 "Маглев-боксы регионов сюда добавлять не нужно — они создаются сами (box_maglev_ИД)")]
         public List<BoxConfig> boxes = new List<BoxConfig>
         {
             new BoxConfig { boxId = "box_common", displayName = "Обычный бокс", rarity = TrainRarity.Common, priceDollars = 5 },
             new BoxConfig { boxId = "box_rare", displayName = "Редкий бокс", rarity = TrainRarity.Rare, priceDollars = 20 },
-            new BoxConfig { boxId = "box_epic", displayName = "Эпический бокс", rarity = TrainRarity.Epic, priceDollars = 100 },
+            new BoxConfig { boxId = "box_epic", displayName = "Эпический бокс", rarity = TrainRarity.Maglev, priceDollars = 100 },
         };
         [Tooltip("Сколько лома даёт разборка поезда за каждую деталь, нужную для его сборки")]
         [Min(0)] public int scrapPerPart = 1;
+
+        [Header("Box drops (07.12, числа — черновик)")]
+        [Tooltip("Шанс, что после рейса (поезд доехал до конечной) в случайном городе появится обычный бокс")]
+        [Range(0f, 1f)] public float commonBoxDropChance = 0.2f;
+        [Tooltip("Шанс редкого бокса после рейса (только когда открыт регион rareBoxRegionId)")]
+        [Range(0f, 1f)] public float rareBoxDropChance = 0.05f;
+        [Tooltip("Редкие боксы появляются и открываются только после открытия этого региона")]
+        public string rareBoxRegionId = "africa";
+        [Tooltip("Сколько вагонов привезти в город, чтобы забрать обычный бокс")]
+        [Min(1)] public int commonBoxClaimWagons = 1;
+        [Tooltip("Сколько вагонов привезти в город, чтобы забрать редкий бокс")]
+        [Min(1)] public int rareBoxClaimWagons = 2;
+        [Tooltip("Обычный бокс лежит в городе столько минут (0 — пока не заберут)")]
+        [Min(0)] public int commonBoxLifetimeMinutes = 0;
+        [Tooltip("Срок годности редкого бокса: успей привезти вагоны за столько минут")]
+        [Min(1)] public int rareBoxLifetimeMinutes = 120;
+        [Tooltip("Больше стольких боксов одновременно на карте не лежит")]
+        [Min(1)] public int maxBoxDropsOnMap = 3;
+        [Tooltip("После кампании региона: каждые N вагонов, привезённых в его города, — маглев-бокс региона")]
+        [Min(1)] public int maglevBoxEveryWagons = 50;
+        [Tooltip("Цена открытия маглев-бокса региона, $")]
+        [Min(0)] public int maglevBoxPriceDollars = 100;
+        [Tooltip("Кампании регионов: привези N вагонов в регион → готовый легендарный поезд")]
+        public List<RegionCampaign> regionCampaigns = DefaultRegionCampaigns();
+
+        public static List<RegionCampaign> DefaultRegionCampaigns() => new List<RegionCampaign>
+        {
+            new RegionCampaign { regionId = "europe", displayName = "Европа: восстанови сообщение между столицами" },
+            new RegionCampaign { regionId = "asia", displayName = "Азия: проложи Великий шёлковый путь" },
+            new RegionCampaign { regionId = "africa", displayName = "Помоги Африке: довези лекарства" },
+            new RegionCampaign { regionId = "south_america", displayName = "Южная Америка: вывези урожай кофе" },
+            new RegionCampaign { regionId = "oceania", displayName = "Океания: доставь воду в глубь материка" },
+            new RegionCampaign { regionId = "north_america", displayName = "Северная Америка: построй трансконтинентальную магистраль" },
+        };
 
         [Header("Wear and repair (черновик баланса)")]
         [Tooltip("Техобслуживание (до 100%) = база + k × (недостающие %)². Чем раньше, тем дешевле")]
@@ -504,14 +539,58 @@ namespace TrainManager.Data
             return null;
         }
 
+        public const string MaglevBoxPrefix = "box_maglev_";
+
+        public static string MaglevBoxId(string regionId) => MaglevBoxPrefix + regionId;
+
+        private List<BoxConfig> allBoxes;
+
+        /// <summary>Боксы из списка boxes + маглев-бокс каждого региона (создаются сами, в ассете их нет).</summary>
+        public List<BoxConfig> GetAllBoxes()
+        {
+            if (allBoxes != null) return allBoxes;
+            allBoxes = new List<BoxConfig>();
+            UnityEngine.Sprite maglevIcon = null;
+            foreach (BoxConfig b in boxes)
+            {
+                if (b == null || string.IsNullOrEmpty(b.boxId)) continue;
+                allBoxes.Add(b);
+                if (b.rarity == TrainRarity.Maglev && b.icon != null && maglevIcon == null) maglevIcon = b.icon;
+            }
+            foreach (RegionData r in regions)
+            {
+                if (r == null || string.IsNullOrEmpty(r.regionId)) continue;
+                string id = MaglevBoxId(r.regionId);
+                bool exists = false;
+                foreach (BoxConfig b in allBoxes)
+                    if (b.boxId == id) { exists = true; b.region = r; b.regionId = r.regionId; }
+                if (exists) continue;
+                allBoxes.Add(new BoxConfig
+                {
+                    boxId = id, displayName = "Маглев-бокс: " + r.displayName, rarity = TrainRarity.Maglev,
+                    priceDollars = maglevBoxPriceDollars, icon = maglevIcon, regionId = r.regionId, region = r
+                });
+            }
+            return allBoxes;
+        }
+
         public BoxConfig GetBox(string boxId)
         {
-            foreach (BoxConfig b in boxes)
-                if (b != null && b.boxId == boxId) return b;
+            if (string.IsNullOrEmpty(boxId)) return null;
+            foreach (BoxConfig b in GetAllBoxes())
+                if (b.boxId == boxId) return b;
             return null;
         }
 
-        /// <summary>Все модели поездов этой редкости (из них выпадают детали бокса).</summary>
+        public RegionCampaign GetCampaign(string regionId)
+        {
+            if (regionCampaigns == null || regionId == null) return null;
+            foreach (RegionCampaign c in regionCampaigns)
+                if (c != null && c.regionId == regionId) return c;
+            return null;
+        }
+
+        /// <summary>Все модели поездов этой редкости.</summary>
         public List<TrainData> GetTrainsOfRarity(TrainRarity rarity)
         {
             var result = new List<TrainData>();
@@ -536,6 +615,7 @@ namespace TrainManager.Data
             trainById = null;
             wagonById = null;
             linesByCity = null;
+            allBoxes = null;
         }
 
         public CityData GetCity(string cityId)

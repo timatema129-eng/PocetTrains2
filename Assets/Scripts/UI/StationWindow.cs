@@ -158,6 +158,9 @@ namespace TrainManager.UI
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId)) sb.Append('|').Append(q.questId).Append(':').Append(q.progress);
             if (root.Quests.GetQuestsIn(City.cityId).Count > 0)
                 sb.Append('|').Append(Mathf.FloorToInt(Time.unscaledTime / 60f)); // раз в минуту обновить таймер задания
+            foreach (BoxDrop d in root.BoxDrops.GetDropsIn(City.cityId)) sb.Append("|drop").Append(d.dropId).Append(':').Append(d.progress);
+            if (root.BoxDrops.GetDropsIn(City.cityId).Count > 0)
+                sb.Append('|').Append(Mathf.FloorToInt(Time.unscaledTime / 60f)); // раз в минуту обновить срок бокса
             sb.Append('|').Append(root.Ads.GetStationBonus(City));
             sb.Append('|').Append(root.State.unlockedRegionIds.Count).Append('|').Append(root.State.ownedLineIds.Count);
             return sb.ToString();
@@ -207,6 +210,14 @@ namespace TrainManager.UI
                 int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
                 AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " +
                        Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q)));
+            }
+
+            // ---- Бокс в этом городе: привези вагоны, чтобы забрать ----
+            foreach (BoxDrop d in root.BoxDrops.GetDropsIn(City.cityId))
+            {
+                ListRow dropRow = AddRow("<color=#7fd0ff><b>" + Loc.T("station.box_drop") + "</b></color> " + root.BoxDrops.Describe(d));
+                BoxConfig box = root.BoxDrops.GetBox(d);
+                if (box != null) dropRow.SetIcon(box.icon);
             }
 
             // ---- Состав выбранного поезда ----

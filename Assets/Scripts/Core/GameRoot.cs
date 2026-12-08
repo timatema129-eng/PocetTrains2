@@ -41,6 +41,8 @@ namespace TrainManager.Core
         public AchievementService Achievements { get; private set; }
         public AdsService Ads { get; private set; }
         public MetroService Metro { get; private set; }
+        /// <summary>Боксы в городах, кампании регионов, маглев-боксы (07.12).</summary>
+        public BoxDropService BoxDrops { get; private set; }
 
         /// <summary>Все сервисы созданы — можно пользоваться.</summary>
         public bool IsReady => ready && Trains != null;
@@ -111,6 +113,7 @@ namespace TrainManager.Core
             Quests = new QuestService(State, database, clock, Events, Network, Rewards); // подписывается на доставку
             Metro = new MetroService(State, database, clock, Wallet, Events);
             Ads = new AdsService(State, database, clock, Rewards, Wagons, new StubAdService(), Events); // позже — реальный SDK
+            BoxDrops = new BoxDropService(State, database, clock, Events, Network, Parts, Trains); // подписывается на рейсы и доставку
 
             if (isNewGame)
                 StartNewGame();
@@ -140,12 +143,14 @@ namespace TrainManager.Core
             Events.AdsChanged += () => RequestSave();
             Events.MetroChanged += cityId => RequestSave();
             Events.AchievementUnlocked += a => RequestSave();
+            Events.BoxDropsChanged += () => RequestSave();
 
             // Догнать время, пока игра была закрыта: поезда прибудут туда, куда успели доехать,
             // и выгрузят вагоны на пройденных остановках.
             Trains.Tick();
             Quests.Tick();
             Metro.Tick(); // офлайн-доход метро (10% от обычного)
+            BoxDrops.Tick();
 
             ready = true;
             Save();
@@ -374,6 +379,7 @@ namespace TrainManager.Core
             Trains.Tick();
             Quests.Tick();
             Metro.Tick();
+            BoxDrops.Tick();
 
             if (saveRequested && Time.unscaledTime >= nextSaveTime)
                 Save();
