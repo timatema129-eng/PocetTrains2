@@ -53,6 +53,12 @@ namespace TrainManager.Map
                 label.text = city.Name;
         }
 
+        /// <summary>Показать или спрятать станцию (города закрытых регионов на карте не видны).</summary>
+        public void SetVisible(bool visible)
+        {
+            if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
+        }
+
         public void SetHighlight(Color color)
         {
             if (dot != null) dot.color = color;

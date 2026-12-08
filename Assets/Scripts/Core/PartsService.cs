@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TrainManager.Data;
+using TrainManager.Localization;
 
 namespace TrainManager.Core
 {
     /// <summary>
     /// Боксы, детали, сборка и разборка поездов (Этап 8).
-    /// Бокс открывается за доллары (или бесплатно, если получен в награду) и даёт 1 деталь случайной модели своей редкости.
+    /// Бокс (найденный в городе или полученный в награду) открывается за доллары и даёт 1 деталь случайной модели
+    /// своей редкости из открытых регионов. Откуда берутся боксы — BoxDropService.
     /// Детали копятся в бесконечном хранилище (Wallet.parts). Когда деталей хватает — поезд можно собрать.
     /// Разборка превращает поезд в лом (Wallet.scrap). Поломки и ремонт — не сделаны (правила не описаны).
     /// </summary>
@@ -61,8 +63,10 @@ namespace TrainManager.Core
         }
 
         // ================= Боксы =================
+        // С 07.12 боксы не продаются: их находят в городах (BoxDropService), получают за работу в регионе,
+        // задания и рекламу. Открыть любой бокс стоит его цену в долларах.
 
-        /// <summary>Сколько таких боксов получено в награду (открываются бесплатно).</summary>
+        /// <summary>Сколько таких боксов у игрока (найдено или получено в награду).</summary>
         public int GetOwnedBoxes(string boxId)
         {
             int n = 0;
@@ -77,28 +81,74 @@ namespace TrainManager.Core
             events.RaisePartsChanged();
         }
 
+        private bool IsRegionOpen(string regionId) =>
+            string.IsNullOrEmpty(regionId) || state.unlockedRegionIds.Contains(regionId);
+
+        /// <summary>Регион, без которого бокс не открыть (редкие — после Африки), или null.</summary>
+        public RegionData GetLockRegion(BoxConfig box)
+        {
+            if (box == null) return null;
+            if (box.rarity == TrainRarity.Rare && !IsRegionOpen(db.rareBoxRegionId)) return db.GetRegion(db.rareBoxRegionId);
+            if (!string.IsNullOrEmpty(box.regionId) && !IsRegionOpen(box.regionId)) return db.GetRegion(box.regionId);
+            return null;
+        }
+
+        /// <summary>
+        /// Из каких моделей выпадает деталь: та же редкость, регион модели открыт (или у модели нет региона).
+        /// Маглев-бокс региона — только модели этого региона; если их ещё нет — модели без региона.
+        /// </summary>
+        public List<TrainData> GetBoxPool(BoxConfig box)
+        {
+            var result = new List<TrainData>();
+            if (box == null) return result;
+            List<TrainData> sameRarity = db.GetTrainsOfRarity(box.rarity);
+            if (!string.IsNullOrEmpty(box.regionId))
+            {
+                foreach (TrainData t in sameRarity)
+                    if (t.regionId == box.regionId) result.Add(t);
+                if (result.Count > 0) return result;
+                foreach (TrainData t in sameRarity)
+                    if (string.IsNullOrEmpty(t.regionId)) result.Add(t);
+                return result;
+            }
+            foreach (TrainData t in sameRarity)
+                if (IsRegionOpen(t.regionId)) result.Add(t);
+            return result;
+        }
+
         public bool CanOpenBox(BoxConfig box, out string reason)
         {
             if (box == null)
             {
-                reason = "бокс не найден";
+                reason = Loc.T("boxes.err_not_found");
                 return false;
             }
-            if (db.GetTrainsOfRarity(box.rarity).Count == 0)
+            if (GetOwnedBoxes(box.boxId) == 0)
             {
-                reason = "нет моделей поездов этой редкости";
+                reason = Loc.T("boxes.err_not_owned");
                 return false;
             }
-            if (GetOwnedBoxes(box.boxId) == 0 && !wallet.CanAfford(Currency.Dollars, box.priceDollars))
+            RegionData lockRegion = GetLockRegion(box);
+            if (lockRegion != null)
             {
-                reason = $"нужно {box.priceDollars} $";
+                reason = Loc.T("boxes.err_region", lockRegion.Name);
+                return false;
+            }
+            if (GetBoxPool(box).Count == 0)
+            {
+                reason = Loc.T("boxes.err_no_models");
+                return false;
+            }
+            if (!wallet.CanAfford(Currency.Dollars, box.priceDollars))
+            {
+                reason = Loc.T("boxes.err_dollars", box.priceDollars);
                 return false;
             }
             reason = null;
             return true;
         }
 
-        /// <summary>Открыть бокс. dropped — модель, деталь которой выпала.</summary>
+        /// <summary>Открыть свой бокс за его цену в долларах. dropped — модель, деталь которой выпала.</summary>
         public bool TryOpenBox(BoxConfig box, out TrainData dropped)
         {
             dropped = null;
@@ -107,13 +157,11 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Parts] Открыть бокс нельзя: {reason}");
                 return false;
             }
-            // Сначала — бокс из наград (бесплатно), иначе за доллары
-            if (GetOwnedBoxes(box.boxId) > 0)
-                state.wallet.boxes.Remove(box.boxId);
-            else if (!wallet.TrySpend(Currency.Dollars, box.priceDollars, box.Name))
+            if (box.priceDollars > 0 && !wallet.TrySpend(Currency.Dollars, box.priceDollars, box.Name))
                 return false;
+            state.wallet.boxes.Remove(box.boxId);
 
-            List<TrainData> pool = db.GetTrainsOfRarity(box.rarity);
+            List<TrainData> pool = GetBoxPool(box);
             dropped = pool[random.Next(pool.Count)];
             AddParts(dropped.trainId, 1);
             Debug.Log($"[Parts] {box.Name}: деталь «{dropped.Name}», теперь " +

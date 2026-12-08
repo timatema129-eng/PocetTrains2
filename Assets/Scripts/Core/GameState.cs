@@ -66,6 +66,11 @@ namespace TrainManager.Core
         /// <summary>Доход логистики по часам за последние сутки (для дохода метро).</summary>
         public List<IncomeBucket> logisticsIncome = new List<IncomeBucket>();
 
+        /// <summary>Боксы, которые лежат в городах и ждут, когда их заберут (07.12).</summary>
+        public List<BoxDrop> boxDrops = new List<BoxDrop>();
+        /// <summary>Работа в регионах: кампания и счётчик до маглев-бокса (07.12).</summary>
+        public List<RegionProgress> regionProgress = new List<RegionProgress>();
+
         /// <summary>Реклама: сколько просмотрено сегодня.</summary>
         public AdState ads = new AdState();
 
@@ -144,7 +149,7 @@ namespace TrainManager.Core
         /// <summary>Детали поездов: trainId → количество. Хранилище бесконечное.</summary>
         public List<PartStack> parts = new List<PartStack>();
 
-        /// <summary>Боксы, полученные в награду (boxId, по одному на запись) — открываются бесплатно.</summary>
+        /// <summary>Найденные и полученные боксы (boxId, по одному на запись). Открыть — за доллары (цена бокса).</summary>
         public List<string> boxes = new List<string>();
     }
 
@@ -159,6 +164,34 @@ namespace TrainManager.Core
         public int progress;
         public long startUnixMs;
         public long endUnixMs;
+    }
+
+    /// <summary>
+    /// Бокс, который лежит в городе. Чтобы забрать, привези в этот город required вагонов
+    /// (до endUnixMs, если срок есть). Забранный бокс попадает в Wallet.boxes.
+    /// </summary>
+    [Serializable]
+    public class BoxDrop
+    {
+        public string dropId;
+        public string boxId;
+        public string cityId;
+        public int required;
+        public int progress;
+        public long startUnixMs;
+        /// <summary>0 — лежит, пока не заберут.</summary>
+        public long endUnixMs;
+    }
+
+    /// <summary>Работа игрока в регионе: кампания (→ легендарный поезд) и вагоны до следующего маглев-бокса.</summary>
+    [Serializable]
+    public class RegionProgress
+    {
+        public string regionId;
+        public int campaignProgress;
+        public bool campaignDone;
+        public int wagonsSinceMaglevBox;
+        public int maglevBoxesEarned;
     }
 
     /// <summary>Метро одного города.</summary>

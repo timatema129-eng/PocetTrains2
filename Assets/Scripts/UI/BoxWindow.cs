@@ -9,7 +9,8 @@ using TrainManager.Localization;
 namespace TrainManager.UI
 {
     /// <summary>
-    /// Окно «Боксы»: открыть бокс за доллары, посмотреть детали и собрать поезд.
+    /// Окно «Боксы»: найденные боксы (открыть за доллары), детали и сборка поезда.
+    /// Боксы не продаются (07.12): где их взять — подсказка вверху, боксы в городах — окно «Задания».
     /// Открывается кнопкой «Боксы».
     /// </summary>
     public class BoxWindow : MonoBehaviour
@@ -48,7 +49,7 @@ namespace TrainManager.UI
             var sb = new StringBuilder();
             sb.Append(Loc.Current).Append('|').Append(root.Wallet.Dollars).Append('|').Append(root.Parts.Scrap).Append('|').Append(lastDrop);
             foreach (PartStack s in root.Parts.AllParts) sb.Append('|').Append(s.trainId).Append(':').Append(s.count);
-            sb.Append('|').Append(root.State.wallet.boxes.Count);
+            sb.Append('|').Append(root.State.wallet.boxes.Count).Append('|').Append(root.State.unlockedRegionIds.Count);
             string sig = sb.ToString();
             if (sig == signature) return;
             signature = sig;
@@ -62,17 +63,24 @@ namespace TrainManager.UI
             rows.Clear();
 
             AddRow(Loc.T("boxes.header", root.Wallet.Dollars, root.Parts.Scrap));
-            foreach (BoxConfig box in root.Database.boxes)
+            int shown = 0;
+            foreach (BoxConfig box in root.Database.GetAllBoxes())
             {
-                if (box == null) continue;
-                BoxConfig captured = box;
                 int owned = root.Parts.GetOwnedBoxes(box.boxId);
-                ListRow row = AddRow($"  {box.Name} ({RarityName(box.rarity)}){(owned > 0 ? " · " + Loc.T("boxes.owned", owned) : "")}",
-                    owned > 0 ? Loc.T("boxes.open_free") : Loc.T("boxes.open_price", box.priceDollars),
-                    () => Open(captured));
+                if (owned == 0) continue;
+                shown++;
+                BoxConfig captured = box;
+                RegionData lockRegion = root.Parts.GetLockRegion(box);
+                string text = $"  {box.Name} ({RarityName(box.rarity)}) · " + Loc.T("boxes.owned", owned);
+                if (lockRegion != null) text += "\n  <color=#ff8080>" + Loc.T("boxes.err_region", lockRegion.Name) + "</color>";
+                ListRow row = AddRow(text, Loc.T("boxes.open_price", box.priceDollars), () => Open(captured));
                 row.SetIcon(box.icon);
                 row.button.interactable = root.Parts.CanOpenBox(box, out _);
             }
+            if (shown == 0) AddRow("  " + Loc.T("boxes.none"));
+            AddRow("  <size=80%>" + Loc.T("boxes.where_from", Mathf.RoundToInt(root.Database.commonBoxDropChance * 100f),
+                Mathf.RoundToInt(root.Database.rareBoxDropChance * 100f), RegionName(root.Database.rareBoxRegionId),
+                root.Database.maglevBoxEveryWagons) + "</size>");
             if (!string.IsNullOrEmpty(lastDrop)) AddRow($"  <color=#ffd24a>{lastDrop}</color>");
 
             AddRow(Loc.T("boxes.parts_header"));
@@ -95,6 +103,12 @@ namespace TrainManager.UI
                 lastDrop = Loc.T("boxes.dropped", dropped.Name, root.Parts.GetParts(dropped.trainId), dropped.partsRequiredForAssembly);
         }
 
+        private string RegionName(string regionId)
+        {
+            RegionData r = root.Database.GetRegion(regionId);
+            return r != null ? r.Name : regionId;
+        }
+
         private ListRow AddRow(string text, string buttonText = null, UnityEngine.Events.UnityAction onClick = null)
         {
             ListRow row = Instantiate(rowTemplate, listContainer);
@@ -109,7 +123,8 @@ namespace TrainManager.UI
             switch (rarity)
             {
                 case TrainRarity.Rare: return Loc.T("rarity.rare");
-                case TrainRarity.Epic: return Loc.T("rarity.epic");
+                case TrainRarity.Maglev: return Loc.T("rarity.maglev");
+                case TrainRarity.Legendary: return Loc.T("rarity.legendary");
                 default: return Loc.T("rarity.common");
             }
         }
