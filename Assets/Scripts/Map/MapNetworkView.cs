@@ -9,9 +9,8 @@ namespace TrainManager.Map
     /// Раскраска сети на карте: участки красят ветки поездов (цвет ветки; несколько веток — параллельные полосы),
     /// купленная дорога без веток серая, некупленная тусклая;
     /// станции закрытых регионов серые. Пока идёт составление маршрута, станции красит RoutePlanner.
-    /// Видимость (07.12): на карте только города и пути открытых регионов. Из закрытых видны лишь «пограничные»
-    /// города материка, который можно открыть следующим (связаны дорогой с открытым городом), и дороги к ним —
-    /// серыми, чтобы было куда нажать и купить регион. Остальные закрытые регионы спрятаны целиком.
+    /// Видимость (08.12): на карте только города и пути открытых регионов; закрытые спрятаны целиком
+    /// (регионы покупаются в окне «Регионы»). В режиме разработчика (DEV) видна вся карта.
     /// </summary>
     public class MapNetworkView : MonoBehaviour
     {
@@ -27,7 +26,6 @@ namespace TrainManager.Map
         private float lastZoom = -1f;
         private int visibilityKey = -1;
         private GameState visibilityState;
-        private readonly System.Collections.Generic.HashSet<string> visibleCities = new System.Collections.Generic.HashSet<string>();
 
         /// <summary>Все линии на карте.</summary>
         public LineView[] Lines => lines ??= GetComponentsInChildren<LineView>(true);
@@ -77,37 +75,21 @@ namespace TrainManager.Map
         /// <summary>Пересчитать, какие города и дороги видны. Только когда изменился список открытых регионов.</summary>
         private void RefreshVisibility()
         {
-            int key = root.State.unlockedRegionIds.Count;
+            int key = root.State.unlockedRegionIds.Count * 2 + (DevMode.Enabled ? 1 : 0);
             if (key == visibilityKey && ReferenceEquals(root.State, visibilityState)) return;
             visibilityKey = key;
             visibilityState = root.State;
 
             NetworkService net = root.Network;
-            visibleCities.Clear();
+            bool all = DevMode.Enabled;
             foreach (StationView station in map.Stations)
-            {
-                CityData city = station.city;
-                if (net.IsCityAccessible(city)) { visibleCities.Add(city.cityId); continue; }
-                // Закрытый город виден, только если его материк можно открыть сейчас и до него есть дорога из открытого города
-                if (net.GetOrderBlocker(city.region) != null) continue;
-                foreach (RailwayLineData line in root.Database.GetLines(city))
-                {
-                    CityData other = line.cityA == city ? line.cityB : line.cityA;
-                    if (net.IsCityAccessible(other)) { visibleCities.Add(city.cityId); break; }
-                }
-            }
+                station.SetVisible(all || net.IsCityAccessible(station.city));
 
-            foreach (StationView station in map.Stations)
-                station.SetVisible(visibleCities.Contains(station.city.cityId));
-
-            // Дорога видна, если видны оба её города и хотя бы один открыт (между двумя закрытыми — не видна)
+            // Дорога видна, если открыты регионы обоих её городов
             foreach (LineView view in Lines)
             {
                 RailwayLineData line = view.line;
-                bool visible = line != null && line.cityA != null && line.cityB != null &&
-                               visibleCities.Contains(line.cityA.cityId) && visibleCities.Contains(line.cityB.cityId) &&
-                               (net.IsCityAccessible(line.cityA) || net.IsCityAccessible(line.cityB));
-                view.SetVisible(visible);
+                view.SetVisible(all || (line != null && net.IsCityAccessible(line.cityA) && net.IsCityAccessible(line.cityB)));
             }
         }
     }

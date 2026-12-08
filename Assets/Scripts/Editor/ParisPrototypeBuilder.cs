@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 10;
-        public const string LayoutVersion = "UI 11 (07.12)";
+        public const int LayoutBuild = 11;
+        public const string LayoutVersion = "UI 12 (08.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -410,13 +410,14 @@ namespace TrainManager.EditorTools
             GameObject boxes = CreateBoxWindow(canvasT, root);
             GameObject shop = CreateShopWindow(canvasT, root);
             GameObject quests = CreateQuestWindow(canvasT, root, navigator, window);
+            GameObject regions = CreateRegionWindow(canvasT, root);
             GameObject trip = CreateTripView(canvasT, root, selection);
             window.metroWindow = CreateMetroWindow(canvasT, root);
             LineWindow lineWindow = CreateLineWindow(canvasT, root);
             CreateBottomBar(canvasT, new[]
             {
                 ("nav.trains", "btn_trains", trainList), ("nav.boxes", "btn_boxes", boxes), ("nav.shop", "btn_shop", shop),
-                ("nav.quests", "btn_quests", quests), ("nav.side_view", "btn_map", trip),
+                ("nav.quests", "btn_quests", quests), ("nav.regions", "btn_regions", regions), ("nav.side_view", "btn_map", trip),
             });
 
             // Язык: кнопка справа в верхней панели открывает окно со списком языков
@@ -1205,6 +1206,17 @@ namespace TrainManager.EditorTools
             var (go, content, panelTitle) = CreateSidePanel(canvasT, "ShopWindow", "Магазин");
             Localize(panelTitle, "nav.shop");
             ShopWindow window = go.AddComponent<ShopWindow>();
+            window.root = root;
+            window.listContainer = content;
+            window.rowTemplate = CreateRowIn(content);
+            return go;
+        }
+
+        private static GameObject CreateRegionWindow(Transform canvasT, GameRoot root)
+        {
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "RegionWindow", "Регионы");
+            Localize(panelTitle, "panel.regions");
+            RegionWindow window = go.AddComponent<RegionWindow>();
             window.root = root;
             window.listContainer = content;
             window.rowTemplate = CreateRowIn(content);
