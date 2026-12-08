@@ -103,7 +103,7 @@ namespace TrainManager.Core
             Network = new NetworkService(State, database, Wallet, Events);
             Maintenance = new MaintenanceService(State, database, Wallet, Events);
             Branches = new BranchService(State, database, Network, Wallet, Events); // ветки поездов (свой маршрут у каждого)
-            Depot = new DepotService(State, Wallet, Network, Branches, Events); // депо: собранные поезда, установка, замена
+            Depot = new DepotService(State, Wallet, Network, Branches, Events, () => Wagons); // депо: собранные поезда, установка, замена
             Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet, Branches);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
             Parts = new PartsService(State, database, Wallet, Trains, Events);

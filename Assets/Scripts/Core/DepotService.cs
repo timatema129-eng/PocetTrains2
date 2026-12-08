@@ -14,7 +14,9 @@ namespace TrainManager.Core
     /// - замена: поезд, который стоит на своей ветке, уходит в депо, а поезд из депо встаёт на его место
     ///   и забирает его ветку и цвет — тоже платно (по той же растущей цене);
     /// - снять поезд с карты в депо (без замены) — бесплатно; его ветка освобождается;
-    /// - снять или заменить можно только стоящий исправный поезд без вагонов (как при разборке).
+    /// - снять или заменить можно только стоящий поезд; его вагоны уходят на склад станции,
+    ///   поэтому на складе должно хватить мест (Артем, 08.12). При замене вагоны сразу цепляются к новому поезду,
+    ///   сколько влезет (сначала двигатели, потом топливные, потом грузовые), остальные остаются на складе.
     /// Цены — [ПРЕДЛОЖЕНИЕ]: 200 монет × 1.5^(сколько раз уже ставили), округление до 10.
     /// </summary>
     public class DepotService
@@ -29,10 +31,12 @@ namespace TrainManager.Core
         private readonly NetworkService network;
         private readonly BranchService branches;
         private readonly GameEvents events;
+        private readonly System.Func<WagonService> wagons; // WagonService создаётся позже DepotService
 
         public DepotService(GameState state, WalletService wallet, NetworkService network,
-            BranchService branches, GameEvents events)
+            BranchService branches, GameEvents events, System.Func<WagonService> wagons)
         {
+            this.wagons = wagons;
             this.state = state;
             this.wallet = wallet;
             this.network = network;
@@ -129,9 +133,11 @@ namespace TrainManager.Core
                 reason = Loc.T("depot.err_not_standing");
                 return false;
             }
-            if (train.wagonIds != null && train.wagonIds.Count > 0)
+            int count = train.wagonIds != null ? train.wagonIds.Count : 0;
+            int free = count > 0 && wagons() != null ? wagons().GetStationFreeSlots(train.currentCityId) : 0;
+            if (count > free)
             {
-                reason = Loc.T("depot.err_wagons");
+                reason = Loc.T("depot.err_storage", count, free);
                 return false;
             }
             reason = null;
@@ -158,6 +164,7 @@ namespace TrainManager.Core
                 return false;
             }
             Debug.Log($"[Depot] {train.instanceId} снят в депо из {train.currentCityId}");
+            wagons()?.UnloadAllToStation(train); // вагоны — на склад станции
             PutInDepot(train);
             return true;
         }
@@ -203,13 +210,31 @@ namespace TrainManager.Core
             fromDepot.currentCityId = cityId;
             fromDepot.state = TrainState.Idle;
             fromDepot.trip = new TripState();
+            List<WagonInstance> moved = wagons() != null ? wagons().UnloadAllToStation(onMap) : new List<WagonInstance>();
             branches.TransferBranch(onMap, fromDepot);
             PutInDepot(onMap);
+            ReattachTo(fromDepot, moved);
             Debug.Log($"[Depot] Замена в {cityId}: {onMap.instanceId} → депо, {fromDepot.instanceId} на ветке, −{price}");
             return true;
         }
 
         // ================= Внутреннее =================
+
+        /// <summary>Прицепить снятые вагоны к новому поезду: двигатели, топливные, грузовые — сколько влезет.</summary>
+        private void ReattachTo(TrainInstance train, List<WagonInstance> moved)
+        {
+            WagonService ws = wagons();
+            if (ws == null || moved.Count == 0) return;
+            foreach (WagonKind kind in new[] { WagonKind.Engine, WagonKind.Fuel, WagonKind.Cargo })
+            {
+                foreach (WagonInstance w in moved)
+                {
+                    WagonData type = ws.GetWagonType(w);
+                    WagonKind k = type != null ? type.kind : WagonKind.Cargo;
+                    if (k == kind) ws.TryAttach(train, w); // не влез — остаётся на складе
+                }
+            }
+        }
 
         private void PutInDepot(TrainInstance train)
         {

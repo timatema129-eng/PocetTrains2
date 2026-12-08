@@ -444,6 +444,31 @@ namespace TrainManager.Core
             return true;
         }
 
+        /// <summary>Сколько свободных мест на складе станции.</summary>
+        public int GetStationFreeSlots(string cityId) =>
+            Mathf.Max(0, GetStationCapacity(cityId) - GetStationUsedSlots(cityId));
+
+        /// <summary>
+        /// Снять ВСЕ вагоны поезда на склад станции, где он стоит (для депо и замены поезда).
+        /// Проверку места делает вызывающий (DepotService). Возвращает снятые вагоны.
+        /// </summary>
+        public List<WagonInstance> UnloadAllToStation(TrainInstance train)
+        {
+            var moved = new List<WagonInstance>();
+            if (train == null || train.IsMoving || string.IsNullOrEmpty(train.currentCityId)) return moved;
+            foreach (string id in new List<string>(train.wagonIds))
+            {
+                WagonInstance wagon = state.FindWagon(id);
+                train.wagonIds.Remove(id);
+                if (wagon == null) continue;
+                PutOnStation(wagon, train.currentCityId);
+                moved.Add(wagon);
+                events.RaiseWagonMoved(wagon);
+            }
+            fuel.ClampToCapacity(train);
+            return moved;
+        }
+
         /// <summary>
         /// Вагон-двигатель нельзя отцепить, если без него вагонов окажется больше, чем поезд может тянуть.
         /// </summary>
