@@ -121,6 +121,7 @@ namespace TrainManager.Core
             else
                 Repair();
             GiveTestKit();
+            Trains.EnsureNumbers(); // номера «Стандарт №2» поездам из старых сохранений
 
             // Достижения — после стартовой сети, чтобы стартовый регион и бесплатные линии не считались
             Achievements = new AchievementService(State, database, Events, Rewards);

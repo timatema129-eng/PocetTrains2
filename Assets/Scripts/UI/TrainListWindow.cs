@@ -141,7 +141,7 @@ namespace TrainManager.UI
         private string Describe(TrainInstance train)
         {
             string name = $"<color={root.Branches.GetColorHex(train)}>■</color> " +
-                          Loc.T("common.quoted", root.Trains.GetDisplayName(train)) + " " + train.instanceId;
+                          Loc.T("common.quoted", root.Trains.GetDisplayName(train));
             string where;
             if (train.state == TrainState.Stranded)
             {

@@ -140,7 +140,7 @@ namespace TrainManager.UI
             {
                 string id = d.instanceId;
                 TrainData model = root.Trains.GetModel(d);
-                ListRow row = AddRow("  " + Loc.T("common.quoted", root.Trains.GetDisplayName(d)) + " " + id + " · " +
+                ListRow row = AddRow("  " + Loc.T("common.quoted", root.Trains.GetDisplayName(d)) + " · " +
                                      TrainStats.Describe(d, model),
                     Loc.T("depot.place", price), () =>
                     {

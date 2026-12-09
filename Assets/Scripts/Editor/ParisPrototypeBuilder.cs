@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 12;
-        public const string LayoutVersion = "UI 13 (09.12)";
+        public const int LayoutBuild = 13;
+        public const string LayoutVersion = "UI 14 (09.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -275,6 +275,7 @@ namespace TrainManager.EditorTools
             trainLayer.routeLayer = (RectTransform)routeLayerGo.transform;
             trainLayer.chevronSprite = LoadSprite(RouteChevronPath, 64);
             trainLayer.headSprite = LoadSprite(RouteHeadPath, 64);
+            trainLayer.pinSprite = LoadSprite(DotSpritePath, 128); // кружок-метка выбранного поезда
             if (locoSprite != null)
             {
                 trainLayer.normalColor = Color.white;                  // спрайт без подкраски
@@ -293,6 +294,7 @@ namespace TrainManager.EditorTools
             questLayer.template = questMarker.rectTransform;
 
             MapNavigator navigator = viewportGo.AddComponent<MapNavigator>();
+            navigator.selection = selection;
             navigator.scroll = scroll;
             navigator.content = mapRect;
             navigator.root = root;
@@ -320,6 +322,8 @@ namespace TrainManager.EditorTools
             statusText.root = root;
             statusText.text = status;
             statusText.selection = selection;
+            statusText.navigator = navigator;
+            status.raycastTarget = true; // нажатие на статус — карта едет к выбранному поезду
 
             TMP_Text walletLabel = CreateText("Wallet", topBar.transform, "Монеты: …    Доллары: …", 36, TextAlignmentOptions.MidlineRight);
             walletLabel.fontStyle = FontStyles.Bold;

@@ -59,10 +59,28 @@ namespace TrainManager.Core
         /// <summary>Скорость этого поезда (модель × личный разброс).</summary>
         public float GetSpeed(TrainInstance train) => TrainStats.Speed(train, GetModel(train));
 
+        /// <summary>Имя поезда для игрока: «Стандарт №2» (модель + номер среди поездов этой модели).</summary>
         public string GetDisplayName(TrainInstance train)
         {
             TrainData model = GetModel(train);
-            return model != null ? model.Name : (train != null ? train.modelId : "?");
+            string name = model != null ? model.Name : (train != null ? train.modelId : "?");
+            return train != null && train.number > 0 ? Loc.T("train.numbered", name, train.number) : name;
+        }
+
+        /// <summary>Следующий свободный номер для модели: на 1 больше самого большого у поездов этой модели.</summary>
+        private int NextNumber(string modelId)
+        {
+            int max = 0;
+            foreach (TrainInstance t in state.trains)
+                if (t != null && t.modelId == modelId && t.number > max) max = t.number;
+            return max + 1;
+        }
+
+        /// <summary>Выдать номера поездам из старого сохранения (по порядку в списке). Вызывается при загрузке.</summary>
+        public void EnsureNumbers()
+        {
+            foreach (TrainInstance t in state.trains)
+                if (t != null && t.number <= 0) t.number = NextNumber(t.modelId);
         }
 
         /// <summary>Добавить игроку новый поезд модели model в городе city.</summary>
@@ -73,7 +91,8 @@ namespace TrainManager.Core
                 instanceId = state.NewInstanceId("train"),
                 modelId = model.trainId,
                 currentCityId = city.cityId,
-                state = TrainState.Idle
+                state = TrainState.Idle,
+                number = NextNumber(model.trainId)
             };
             TrainStats.Roll(train, model); // у каждого экземпляра своя скорость, бак и износ
             train.fuel = TrainStats.BaseFuel(train, model);

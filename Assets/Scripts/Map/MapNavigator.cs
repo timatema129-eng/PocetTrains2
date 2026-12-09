@@ -26,6 +26,16 @@ namespace TrainManager.Map
         [Tooltip("Насколько меняется масштаб за один щелчок колеса")]
         [Min(1.01f)] public float wheelStep = 1.15f;
 
+        [Tooltip("Выбор поезда: при смене выбранного поезда карта плавно едет к нему")]
+        public TrainManager.UI.TrainSelection selection;
+        [Tooltip("Сколько секунд карта едет к поезду")]
+        [Min(0.05f)] public float flyDuration = 0.4f;
+
+        // Плавный перелёт карты (FlyTo)
+        private bool flying;
+        private Vector2 flyFrom, flyTo;
+        private float flyTime;
+
         private float lastPinchDistance = -1f;
         private bool pinchBlocked;
         private readonly List<RaycastResult> hits = new List<RaycastResult>();
@@ -54,12 +64,80 @@ namespace TrainManager.Map
         /// <summary>Поставить точку карты в центр экрана.</summary>
         public void CenterOn(Vector2 mapPosition)
         {
+            flying = false;
             content.anchoredPosition = -mapPosition * content.localScale.x;
+        }
+
+        /// <summary>Плавно (за flyDuration) поставить точку карты в центр экрана. Касание карты прерывает перелёт.</summary>
+        public void FlyTo(Vector2 mapPosition)
+        {
+            if (content == null) return;
+            flyFrom = content.anchoredPosition;
+            flyTo = -mapPosition * content.localScale.x;
+            flyTime = 0f;
+            flying = true;
+        }
+
+        /// <summary>Где поезд на карте сейчас: город стоянки или точка между городами в пути.</summary>
+        public bool TryGetTrainPosition(TrainInstance train, out Vector2 mapPosition)
+        {
+            mapPosition = Vector2.zero;
+            if (root == null || !root.IsReady || train == null || train.inDepot) return false;
+            root.Trains.GetPosition(train, out string fromId, out string toId, out float t);
+            var from = root.Database.GetCity(fromId);
+            var to = root.Database.GetCity(toId);
+            if (from == null) return false;
+            mapPosition = to != null ? Vector2.Lerp(from.mapPosition, to.mapPosition, t) : from.mapPosition;
+            return true;
+        }
+
+        /// <summary>Плавно показать поезд (выбранный, из плашки статуса, при переключении).</summary>
+        public void FlyToTrain(TrainInstance train)
+        {
+            if (TryGetTrainPosition(train, out Vector2 p)) FlyTo(p);
+        }
+
+        private void OnEnable()
+        {
+            if (selection != null) selection.Changed += FlyToTrain;
+        }
+
+        private void OnDisable()
+        {
+            if (selection != null) selection.Changed -= FlyToTrain;
+        }
+
+        private void UpdateFlight()
+        {
+            if (!flying) return;
+            // Игрок тронул карту — перелёт отменяется, карта остаётся под пальцем
+            if (flyTime > 0.05f && PointerPressed())
+            {
+                flying = false;
+                return;
+            }
+            flyTime += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(flyTime / flyDuration);
+            k = k * k * (3f - 2f * k); // плавно разгоняется и тормозит
+            if (scroll != null) scroll.StopMovement();
+            content.anchoredPosition = Vector2.Lerp(flyFrom, flyTo, k);
+            if (k >= 1f) flying = false;
+        }
+
+        /// <summary>Палец на экране или нажата левая кнопка мыши (новая система ввода).</summary>
+        private static bool PointerPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            if (Mouse.current != null && Mouse.current.leftButton.isPressed) return true;
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) return true;
+#endif
+            return false;
         }
 
         private void Update()
         {
             if (content == null) return;
+            UpdateFlight();
 #if ENABLE_INPUT_SYSTEM
             HandleWheel();
             HandlePinch();

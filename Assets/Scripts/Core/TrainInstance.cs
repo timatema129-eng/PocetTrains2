@@ -41,6 +41,19 @@ namespace TrainManager.Core
         /// <summary>Цвет ветки — индекс в LinePalette. -1 — ещё не выдан.</summary>
         public int branchColorIndex = -1;
 
+        // ---- Как отличить поезд (П-3, Ф-1, 09.12) ----
+        /// <summary>
+        /// Номер поезда среди поездов той же модели: «Стандарт №2». Выдаётся при создании и не меняется.
+        /// 0 — ещё не выдан (старое сохранение): TrainService.EnsureNumbers выдаст при загрузке.
+        /// </summary>
+        public int number;
+
+        /// <summary>
+        /// Цвет корпуса — индекс в LinePalette. -1 — такой же, как цвет ветки (так по умолчанию:
+        /// у каждого поезда свой цвет ветки, значит и корпуса разные). Отдельный цвет задаётся в окне поезда (пакет 4).
+        /// </summary>
+        public int bodyColorIndex = -1;
+
         // ---- Задел на следующие этапы ----
         public float fuel;
         public List<string> wagonIds = new List<string>();
