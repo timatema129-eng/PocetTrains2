@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 13;
-        public const string LayoutVersion = "UI 14 (09.12)";
+        public const int LayoutBuild = 14;
+        public const string LayoutVersion = "UI 15 (09.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -412,6 +412,11 @@ namespace TrainManager.EditorTools
             // Окна справа (одно за раз) и нижняя панель кнопок
             window.gameObject.AddComponent<ExclusivePanel>();
             GameObject trainList = CreateTrainList(canvasT, root, selection, navigator, window);
+            // Окно поезда (пакет 4): из списка поездов, из окна станции, по нажатию на статус в верхней панели
+            TrainWindow trainWindow = CreateTrainWindow(canvasT, root, selection, navigator, window);
+            window.trainWindow = trainWindow;
+            trainList.GetComponent<TrainListWindow>().trainWindow = trainWindow;
+            statusText.trainWindow = trainWindow;
             GameObject boxes = CreateBoxWindow(canvasT, root);
             GameObject shop = CreateShopWindow(canvasT, root);
             GameObject quests = CreateQuestWindow(canvasT, root, navigator, window);
@@ -1232,6 +1237,22 @@ namespace TrainManager.EditorTools
             list.listContainer = content;
             list.rowTemplate = CreateRowIn(content);
             return go;
+        }
+
+        private static TrainWindow CreateTrainWindow(Transform canvasT, GameRoot root, TrainSelection selection,
+            MapNavigator navigator, StationWindow stationWindow)
+        {
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "TrainWindow", "Поезд");
+            Localize(panelTitle, "panel.train");
+            TrainWindow window = go.AddComponent<TrainWindow>();
+            window.root = root;
+            window.selection = selection;
+            window.navigator = navigator;
+            window.stationWindow = stationWindow;
+            window.listContainer = content;
+            window.rowTemplate = CreateRowIn(content);
+            go.SetActive(false);
+            return window;
         }
 
         private static GameObject CreateBoxWindow(Transform canvasT, GameRoot root)

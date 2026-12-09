@@ -21,10 +21,14 @@ namespace TrainManager.UI
         public TrainSelection selection;
         [Tooltip("Карта: по нажатию на текст едет к выбранному поезду")]
         public MapNavigator navigator;
+        [Tooltip("По нажатию на текст открывается окно выбранного поезда")]
+        public TrainWindow trainWindow;
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (navigator != null && selection != null) navigator.FlyToTrain(selection.Selected);
+            if (selection == null) return;
+            if (navigator != null) navigator.FlyToTrain(selection.Selected);
+            if (trainWindow != null) trainWindow.Open(selection.Selected);
         }
 
         private float nextRefresh;

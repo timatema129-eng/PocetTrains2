@@ -225,6 +225,23 @@ language.choose	Выбрать	Select	Elegir	Escolher	Wählen	Choisir	Scegli	Se�
 prize.button	Приз!	Prize!	¡Premio!	Prêmio!	Preis!	Cadeau !	Premio!	Ödül!	Nagroda!	Приз!	Hadiah!	Quà!	賞品！	상품!	奖品！
 station.route	Маршрут	Route	Ruta	Rota	Route	Itinéraire	Percorso	Rota	Trasa	Маршрут	Rute	Lộ trình	ルート	노선	路线
 panel.trains	Мои поезда	My trains	Mis trenes	Meus trens	Meine Züge	Mes trains	I miei treni	Trenlerim	Moje pociągi	Мої потяги	Kereta saya	Tàu của tôi	マイ列車	내 열차	我的列车
+panel.train	Поезд	Train	Tren	Trem	Zug	Train	Treno	Tren	Pociąg	Потяг	Kereta	Tàu	列車	열차	列车
+trains.open_train	Поезд	Train	Tren	Trem	Zug	Train	Treno	Tren	Pociąg	Потяг	Kereta	Tàu	列車	열차	列车
+station.train_window	Окно поезда	Train window	Ver tren	Ver trem	Zugfenster	Fiche du train	Scheda treno	Tren penceresi	Okno pociągu	Вікно потяга	Jendela kereta	Cửa sổ tàu	列車画面	열차 창	列车窗口
+train_window.in_depot	В депо	In the depot	En el depósito	No depósito	Im Depot	Au dépôt	Nel deposito	Depoda	W zajezdni	У депо	Di depo	Trong kho	車庫内	차고에 있음	在车库
+train_window.in_city	Стоит: {0}	Standing in {0}	Parado en {0}	Parado em {0}	Steht in {0}	À l'arrêt à {0}	Fermo a {0}	{0} şehrinde bekliyor	Stoi: {0}	Стоїть: {0}	Berhenti di {0}	Đang đỗ ở {0}	停車中：{0}	정차 중: {0}	停在：{0}
+train_window.station_hint	Вагоны с грузом — на станции	Cargo wagons are at the station	Los vagones de carga, en la estación	Vagões de carga — na estação	Frachtwaggons — am Bahnhof	Wagons de fret : à la gare	Vagoni merci: in stazione	Yük vagonları istasyonda	Wagony z ładunkiem — na stacji	Вагони з вантажем — на станції	Gerbong muatan ada di stasiun	Toa hàng ở nhà ga	貨物車は駅で	화물칸은 역에서	货车在车站
+train_window.to_station	На станцию	To station	A la estación	Para a estação	Zum Bahnhof	À la gare	Alla stazione	İstasyona	Na stację	На станцію	Ke stasiun	Đến ga	駅へ	역으로	去车站
+train_window.stats	Характеристики	Stats	Características	Características	Werte	Caractéristiques	Caratteristiche	Özellikler	Parametry	Характеристики	Spesifikasi	Thông số	性能	성능	性能
+train_window.wagons	Вагонов: {0}/{1}	Wagons: {0}/{1}	Vagones: {0}/{1}	Vagões: {0}/{1}	Waggons: {0}/{1}	Wagons : {0}/{1}	Vagoni: {0}/{1}	Vagon: {0}/{1}	Wagony: {0}/{1}	Вагонів: {0}/{1}	Gerbong: {0}/{1}	Toa: {0}/{1}	車両：{0}/{1}	객차: {0}/{1}	车厢：{0}/{1}
+train_window.fuel	Топливо: {0:0}/{1:0}	Fuel: {0:0}/{1:0}	Combustible: {0:0}/{1:0}	Combustível: {0:0}/{1:0}	Treibstoff: {0:0}/{1:0}	Carburant : {0:0}/{1:0}	Carburante: {0:0}/{1:0}	Yakıt: {0:0}/{1:0}	Paliwo: {0:0}/{1:0}	Пальне: {0:0}/{1:0}	Bahan bakar: {0:0}/{1:0}	Nhiên liệu: {0:0}/{1:0}	燃料：{0:0}/{1:0}	연료: {0:0}/{1:0}	燃料：{0:0}/{1:0}
+train_window.refuel	Заправить	Refuel	Repostar	Abastecer	Tanken	Faire le plein	Rifornire	Yakıt al	Zatankuj	Заправити	Isi bahan bakar	Đổ nhiên liệu	給油	주유	加油
+train_window.condition_header	Состояние и ремонт	Condition and repair	Estado y reparación	Estado e reparo	Zustand und Reparatur	État et réparation	Stato e riparazione	Durum ve onarım	Stan i naprawa	Стан і ремонт	Kondisi dan perbaikan	Tình trạng và sửa chữa	状態と修理	상태와 수리	状态与维修
+train_window.colors	Цвета	Colors	Colores	Cores	Farben	Couleurs	Colori	Renkler	Kolory	Кольори	Warna	Màu sắc	色	색상	颜色
+train_window.branch_color	цвет ветки	route color	color de la ruta	cor da rota	Streckenfarbe	couleur de la ligne	colore della linea	hat rengi	kolor trasy	колір гілки	warna jalur	màu tuyến	路線の色	노선 색	线路颜色
+train_window.body_color	цвет корпуса	body color	color del tren	cor do trem	Zugfarbe	couleur du train	colore del treno	gövde rengi	kolor pociągu	колір корпусу	warna badan	màu thân tàu	車体の色	차체 색	车身颜色
+train_window.next_color	Другой	Next	Otro	Outra	Andere	Autre	Altro	Başka	Inny	Інший	Lainnya	Khác	変更	변경	换色
+train_window.body_as_branch	(как у ветки)	(same as route)	(como la ruta)	(como a rota)	(wie Strecke)	(comme la ligne)	(come la linea)	(hat gibi)	(jak trasa)	(як у гілки)	(sama dengan jalur)	(như tuyến)	(路線と同じ)	(노선과 같음)	(同线路)
 panel.boxes	Боксы и сборка	Boxes and building	Cajas y montaje	Caixas e montagem	Kisten und Bau	Boîtes et assemblage	Scatole e assemblaggio	Kutular ve montaj	Skrzynki i składanie	Бокси та збирання	Kotak dan perakitan	Hộp và lắp ráp	ボックスと組み立て	상자와 조립	箱子与组装
 panel.quests	Задания и достижения	Tasks and achievements	Misiones y logros	Missões e conquistas	Aufträge und Erfolge	Missions et succès	Missioni e obiettivi	Görevler ve başarımlar	Zadania i osiągnięcia	Завдання та досягнення	Tugas dan pencapaian	Nhiệm vụ và thành tựu	依頼と実績	임무와 업적	任务与成就
 panel.regions	Регионы	Regions	Regiones	Regiões	Regionen	Régions	Regioni	Bölgeler	Regiony	Регіони	Wilayah	Vùng	地域	지역	地区

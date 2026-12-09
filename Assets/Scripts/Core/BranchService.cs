@@ -292,6 +292,22 @@ namespace TrainManager.Core
             events.RaiseBranchChanged(train);
         }
 
+        /// <summary>Сколько цветов корпуса можно выбрать (первые цвета палитры — самые яркие и разные).</summary>
+        public const int BodyColorChoices = 12;
+
+        /// <summary>
+        /// Цвет корпуса по кругу: «как у ветки» → 12 ярких цветов → «как у ветки» (окно поезда, пакет 4).
+        /// Повторы разрешены: это просто внешний вид.
+        /// </summary>
+        public void CycleBodyColor(TrainInstance train)
+        {
+            if (train == null) return;
+            int next = train.bodyColorIndex + 1;
+            train.bodyColorIndex = next >= BodyColorChoices ? -1 : next;
+            dirty = true;
+            events.RaiseBranchChanged(train);
+        }
+
         // ================= Депо и замена (DepotService) =================
 
         /// <summary>Поезд уходит в депо: ветка и цвет освобождаются (пути на участках становятся свободными).</summary>

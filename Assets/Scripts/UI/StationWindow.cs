@@ -37,6 +37,8 @@ namespace TrainManager.UI
         public ListRow rowTemplate;
         [Tooltip("Окно метро (для крупных городов)")]
         public MetroWindow metroWindow;
+        [Tooltip("Окно поезда: ТО, ремонт, служебные вагоны, цвета (пакет 4)")]
+        public TrainWindow trainWindow;
         [Tooltip("Окно-сообщение (подарок станции)")]
         public AdPrompt prompt;
 
@@ -279,39 +281,17 @@ namespace TrainManager.UI
                 }
             }
 
-            // ---- Состояние поезда ----
+            // ---- Поезд: состояние, ТО, ремонт, служебные вагоны и цвета — в окне поезда (пакет 4) ----
             if (train != null)
             {
-                ListRow cond = AddRow(Loc.T("station.condition", train.condition, MaintenanceService.Describe(train.breakdown),
-                                          root.Maintenance.GetBreakdownChance(train) * 100f),
-                    Loc.T("common.service_price", root.Maintenance.GetMaintenancePrice(train)), () => root.Maintenance.TryMaintain(TrainHere()));
-                cond.action = "maintain";
-                if (train.breakdown != BreakdownState.None)
-                {
-                    string hint = train.breakdown == BreakdownState.Light
-                        ? "  " + Loc.T("station.light_hint")
-                        : "  " + Loc.T("station.broken_hint");
-                    ListRow repair = AddRow(hint, Loc.T("station.repair", root.Maintenance.GetRepairCoins(train)),
-                        () => root.Maintenance.TryRepair(TrainHere(), false));
-                    repair.action = "repair";
-                    repair.SetSecond(Loc.T("station.repair_scrap", root.Maintenance.GetRepairScrap(train)),
-                        () => root.Maintenance.TryRepair(TrainHere(), true));
-                }
+                string state = Loc.T("station.condition", train.condition, MaintenanceService.Describe(train.breakdown),
+                    root.Maintenance.GetBreakdownChance(train) * 100f);
+                if (train.breakdown != BreakdownState.None) state = "<color=#ff8060>" + state + "</color>";
+                AddRow(state, Loc.T("station.train_window"), () => { if (trainWindow != null) trainWindow.Open(TrainHere()); });
             }
 
             // ---- Депо: снять поезд, поставить из депо сюда, заменить ----
             AddDepotRows(train);
-
-            // ---- Служебные вагоны ----
-            if (train != null)
-            {
-                TrainData model = root.Trains.GetModel(train);
-                AddRow(Loc.T("station.service_header",
-                    root.Fuel.CountWagons(train, WagonKind.Fuel), model != null ? model.maxFuelWagons : 0,
-                    root.Fuel.CountWagons(train, WagonKind.Engine), model != null ? model.maxExtraEngines : 0));
-                AddServiceRow(WagonKind.Fuel, train, model != null ? Loc.T("station.fuel_wagon_effect", model.fuelPerFuelWagon) : "");
-                AddServiceRow(WagonKind.Engine, train, model != null ? Loc.T("station.engine_effect", model.wagonsPerExtraEngine) : "");
-            }
 
             // ---- Склад станции ----
             AddRow(Loc.T("station.storage", root.Wagons.GetStationUsedSlots(City.cityId), root.Wagons.GetStationCapacity(City.cityId)));
