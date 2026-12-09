@@ -51,6 +51,26 @@ namespace TrainManager.Core
         public float GetSecondsLeft(QuestInstance q) =>
             q != null ? Mathf.Max(0f, (q.endUnixMs - clock.NowUnixMs) / 1000f) : 0f;
 
+        /// <summary>Вкладка задания (пакет 5, Ф-5). Нет шаблона — ивент.</summary>
+        public QuestCategory GetCategory(QuestInstance q)
+        {
+            QuestTemplate t = GetTemplate(q);
+            return t != null ? t.category : QuestCategory.Timed;
+        }
+
+        /// <summary>Есть ли у задания срок. Побочные и сюжетные висят, пока не выполнены (endUnixMs = 0).</summary>
+        public static bool HasDeadline(QuestInstance q) => q != null && q.endUnixMs > 0;
+
+        private bool Expired(QuestInstance q, long now) => HasDeadline(q) && now >= q.endUnixMs;
+
+        public int Count(QuestCategory category)
+        {
+            int n = 0;
+            foreach (QuestInstance q in state.quests)
+                if (q != null && GetCategory(q) == category) n++;
+            return n;
+        }
+
         /// <summary>«Привези 3 вагона в Лондон: 1/3».</summary>
         public string Describe(QuestInstance q)
         {
@@ -79,7 +99,7 @@ namespace TrainManager.Core
             for (int i = state.quests.Count - 1; i >= 0; i--)
             {
                 QuestInstance q = state.quests[i];
-                if (q == null || GetTemplate(q) == null || db.GetCity(q.cityId) == null || now >= q.endUnixMs)
+                if (q == null || GetTemplate(q) == null || db.GetCity(q.cityId) == null || Expired(q, now))
                 {
                     if (q != null) Debug.Log($"[Quest] Задание {q.questId} истекло");
                     state.quests.RemoveAt(i);
@@ -88,21 +108,24 @@ namespace TrainManager.Core
             }
 
             if (state.nextQuestUnixMs <= 0) state.nextQuestUnixMs = now; // первое задание — сразу
-            if (now >= state.nextQuestUnixMs && state.quests.Count < db.maxActiveQuests)
+            if (now >= state.nextQuestUnixMs && Count(QuestCategory.Timed) < db.maxActiveQuests)
             {
-                if (Spawn(now)) changed = true;
+                if (Spawn(now, QuestCategory.Timed)) changed = true;
                 state.nextQuestUnixMs = now + db.questSpawnMinutes * 60L * 1000L;
                 changed = true;
             }
 
+            // Побочные: без срока, новое — сразу, как освободилось место
+            if (Count(QuestCategory.Side) < db.maxSideQuests && Spawn(now, QuestCategory.Side)) changed = true;
+
             if (changed) events.RaiseQuestsChanged();
         }
 
-        private bool Spawn(long now)
+        private bool Spawn(long now, QuestCategory category)
         {
             var templates = new List<QuestTemplate>();
             foreach (QuestTemplate t in db.questTemplates)
-                if (t != null && !string.IsNullOrEmpty(t.templateId)) templates.Add(t);
+                if (t != null && !string.IsNullOrEmpty(t.templateId) && t.category == category) templates.Add(t);
             if (templates.Count == 0) return false;
 
             // Город: открытый регион, без другого задания
@@ -123,7 +146,7 @@ namespace TrainManager.Core
                 cityId = city.cityId,
                 required = random.Next(min, max + 1),
                 startUnixMs = now,
-                endUnixMs = now + Mathf.Max(1, template.durationMinutes) * 60L * 1000L
+                endUnixMs = category == QuestCategory.Timed ? now + Mathf.Max(1, template.durationMinutes) * 60L * 1000L : 0
             };
             state.quests.Add(q);
             Debug.Log($"[Quest] Новое задание: {Describe(q)}, награда {DescribeReward(q)}");
@@ -140,7 +163,7 @@ namespace TrainManager.Core
             {
                 QuestInstance q = state.quests[i];
                 QuestTemplate t = GetTemplate(q);
-                if (t == null || now >= q.endUnixMs) continue;
+                if (t == null || Expired(q, now)) continue;
 
                 bool counts = t.kind == QuestKind.DeliverTo
                     ? city.cityId == q.cityId

@@ -71,6 +71,9 @@ namespace TrainManager.Core
         /// <summary>Работа в регионах: кампания и счётчик до маглев-бокса (07.12).</summary>
         public List<RegionProgress> regionProgress = new List<RegionProgress>();
 
+        /// <summary>Сюжетные диалоги, которые игрок уже видел (пакет 5, Ф-9): показ один раз.</summary>
+        public List<string> seenDialogues = new List<string>();
+
         /// <summary>Реклама: сколько просмотрено сегодня.</summary>
         public AdState ads = new AdState();
 

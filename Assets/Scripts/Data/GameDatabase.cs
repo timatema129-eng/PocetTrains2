@@ -46,7 +46,8 @@ namespace TrainManager.Data
             new ContinentStep { regionId = "europe", chapterName = "Глава 1. Европа",
                 rewardText = "старт игры: вагоны, маршруты, толчок" },
             new ContinentStep { regionId = "asia", chapterName = "Глава 2. Россия и Азия",
-                rewardText = "широкие пути (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.WideGauge } },
+                rewardText = "метро в Москве, широкие пути (скоро)",
+                unlocksFeatures = new List<string> { ContinentFeatures.Metro, ContinentFeatures.WideGauge } },
             new ContinentStep { regionId = "africa", chapterName = "Глава 3. Африка",
                 rewardText = "ценные и срочные грузы (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.CargoTypes } },
             new ContinentStep { regionId = "south_america", chapterName = "Глава 4. Южная Америка",
@@ -228,7 +229,14 @@ namespace TrainManager.Data
                 durationMinutes = 180, reward = new RewardData { boxIds = new List<string> { "box_epic" } } },
             new QuestTemplate { templateId = "take_epic", kind = QuestKind.TakeFrom, minWagons = 3, maxWagons = 5,
                 durationMinutes = 180, reward = new RewardData { boxIds = new List<string> { "box_epic" } } },
+            // Побочные (пакет 5, Ф-5): без срока, монеты
+            new QuestTemplate { templateId = "side_deliver", kind = QuestKind.DeliverTo, category = QuestCategory.Side,
+                minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } },
+            new QuestTemplate { templateId = "side_take", kind = QuestKind.TakeFrom, category = QuestCategory.Side,
+                minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } },
         };
+        [Tooltip("Сколько побочных заданий (без срока) может висеть одновременно; новые появляются сразу, как место освободилось")]
+        [Min(0)] public int maxSideQuests = 2;
 
         [Header("Achievements (черновик наград)")]
         public List<AchievementData> achievements = new List<AchievementData>
@@ -441,6 +449,11 @@ namespace TrainManager.Data
             new MetroCity("melbourne", "big"),
             new MetroCity("sydney", "big")
         };
+        [Tooltip("Первое метро (пакет 5, Ф-10): открывается вместе с механикой metro (глава «Россия и Азия»)")]
+        public string metroFirstCityId = "moscow";
+        [Tooltip("В остальных городах из списка метро открывается, когда открыто столько глав (материков из Continents). " +
+                 "3 = после главы, выбранной следующей после «Россия и Азия»")]
+        [Min(1)] public int metroOtherCitiesChapters = 3;
         [Tooltip("Построить метро (первая ветка с одной станцией), монет")]
         [Min(0)] public int metroBuildCoins = 5000;
         [Tooltip("Новая станция = база + шаг × уже открытых станций в этом метро")]

@@ -39,6 +39,7 @@ namespace TrainManager.Core
         public RewardService Rewards { get; private set; }
         public QuestService Quests { get; private set; }
         public AchievementService Achievements { get; private set; }
+        public StoryService Story { get; private set; }
         public AdsService Ads { get; private set; }
         public MetroService Metro { get; private set; }
         /// <summary>Боксы в городах, кампании регионов, маглев-боксы (07.12).</summary>
@@ -113,7 +114,7 @@ namespace TrainManager.Core
             Exchange = new ExchangeService(database, clock, Wallet);
             Rewards = new RewardService(State, database, Wallet, Parts, Events);
             Quests = new QuestService(State, database, clock, Events, Network, Rewards); // подписывается на доставку
-            Metro = new MetroService(State, database, clock, Wallet, Events);
+            Metro = new MetroService(State, database, clock, Wallet, Events, Network);
             Ads = new AdsService(State, database, clock, Rewards, Wagons, new StubAdService(), Events); // позже — реальный SDK
             BoxDrops = new BoxDropService(State, database, clock, Events, Network, Parts, Trains); // подписывается на рейсы и доставку
 
@@ -126,6 +127,8 @@ namespace TrainManager.Core
 
             // Достижения — после стартовой сети, чтобы стартовый регион и бесплатные линии не считались
             Achievements = new AchievementService(State, database, Events, Rewards);
+            // Сюжет: диалоги персонажей (Дядя Стен после первой поломки и т.п.), до догоняющего Tick
+            Story = new StoryService(State, Events);
 
             // Подписки на сохранение — ДО догоняющего Tick, чтобы офлайн-выгрузка тоже сохранилась.
             // Событие только помечает «надо сохранить»; сам файл пишется не чаще раза в SaveIntervalSeconds

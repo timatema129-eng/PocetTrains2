@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 14;
-        public const string LayoutVersion = "UI 15 (09.12)";
+        public const int LayoutBuild = 15;
+        public const string LayoutVersion = "UI 16 (09.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -429,6 +429,7 @@ namespace TrainManager.EditorTools
                 ("nav.trains", "btn_trains", trainList), ("nav.boxes", "btn_boxes", boxes), ("nav.shop", "btn_shop", shop),
                 ("nav.quests", "btn_quests", quests), ("nav.regions", "btn_regions", regions), ("nav.side_view", "btn_map", trip),
             });
+            AddQuestBadge(canvasT, root);
 
             // Язык: кнопка справа в верхней панели открывает окно со списком языков
             GameObject languages = CreateLanguageWindow(canvasT);
@@ -459,6 +460,9 @@ namespace TrainManager.EditorTools
                 new Vector2(30f, -TopBarHeight - 20f), new Vector2(140f, 64f));
             prizeButton.gameObject.SetActive(false);
             prompt.transform.SetAsLastSibling();
+
+            // Сюжетные диалоги (пакет 5): поверх окон, под плашкой ошибок
+            CreateDialogueWindow(canvasT, root, trainWindow);
 
             // Ошибки — красной плашкой на экране (на телефоне Console не видно)
             Image errorPanel = CreateImage("ErrorPanel", canvasT, new Color(0.55f, 0.08f, 0.08f, 0.95f));
@@ -1085,6 +1089,25 @@ namespace TrainManager.EditorTools
                 database.balanceVersion = 1;
                 Debug.Log("[Train Manager] Баланс обновлён: старт 10 000 монет, поездки ×2,5 (для новой игры: Tools → Delete Save)");
             }
+            if (database.balanceVersion < 2)
+            {
+                // Пакет 5: метро открывает глава «Россия и Азия» (Ф-10), побочные задания без срока (Ф-5)
+                ContinentStep asia = database.GetContinentStep("asia");
+                if (asia != null)
+                {
+                    if (asia.unlocksFeatures == null) asia.unlocksFeatures = new List<string>();
+                    if (!asia.unlocksFeatures.Contains(ContinentFeatures.Metro)) asia.unlocksFeatures.Insert(0, ContinentFeatures.Metro);
+                    if (asia.rewardText == "широкие пути (скоро)") asia.rewardText = "метро в Москве, широкие пути (скоро)";
+                }
+                if (database.GetQuestTemplate("side_deliver") == null)
+                    database.questTemplates.Add(new QuestTemplate { templateId = "side_deliver", kind = QuestKind.DeliverTo,
+                        category = QuestCategory.Side, minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } });
+                if (database.GetQuestTemplate("side_take") == null)
+                    database.questTemplates.Add(new QuestTemplate { templateId = "side_take", kind = QuestKind.TakeFrom,
+                        category = QuestCategory.Side, minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } });
+                database.balanceVersion = 2;
+                Debug.Log("[Train Manager] Баланс обновлён: метро с главы «Россия и Азия», побочные задания");
+            }
         }
 
         /// <summary>
@@ -1298,7 +1321,122 @@ namespace TrainManager.EditorTools
             window.stationWindow = stationWindow;
             window.listContainer = content;
             window.rowTemplate = CreateRowIn(content);
+
+            // Вкладки под заголовком (пакет 5, Ф-5): Сюжет / Побочные / Ивенты. Список сдвигается ниже.
+            RectTransform viewport = (RectTransform)go.transform.Find("ListViewport");
+            if (viewport != null) viewport.offsetMax = new Vector2(-10f, -160f);
+            var tabsGo = new GameObject("Tabs", typeof(RectTransform));
+            tabsGo.transform.SetParent(go.transform, false);
+            Place((RectTransform)tabsGo.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -78f), new Vector2(-20f, 74f));
+            var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
+            tabsLayout.spacing = 8f;
+            tabsLayout.childControlWidth = true;
+            tabsLayout.childControlHeight = true;
+            tabsLayout.childForceExpandWidth = true;
+            tabsLayout.childForceExpandHeight = true;
+            string[] tabKeys = { "quests.tab_story", "quests.tab_side", "quests.tab_timed" };
+            window.tabButtons = new Button[tabKeys.Length];
+            window.tabLabels = new TMP_Text[tabKeys.Length];
+            for (int i = 0; i < tabKeys.Length; i++)
+            {
+                Button tab = CreateSmallButton("Tab_" + tabKeys[i], tabsGo.transform, Loc.T(tabKeys[i]), 26);
+                TMP_Text label = tab.GetComponentInChildren<TMP_Text>(true);
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 16f;
+                label.fontSizeMax = 26f;
+                window.tabButtons[i] = tab;
+                window.tabLabels[i] = label; // текст со счётчиком ставит окно, LocText не нужен
+            }
             return go;
+        }
+
+        /// <summary>Кружок с числом ивентов и побочных заданий на кнопке «Задания» нижней панели.</summary>
+        private static void AddQuestBadge(Transform canvasT, GameRoot root)
+        {
+            Transform nav = canvasT.Find("BottomBar/Nav_nav.quests");
+            if (nav == null) return;
+            Image circle = CreateImage("QuestBadge", nav, new Color(0.9f, 0.2f, 0.2f));
+            Sprite dot = LoadSprite(DotSpritePath, 64);
+            if (dot != null) circle.sprite = dot;
+            circle.raycastTarget = false;
+            circle.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Place(circle.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-6f, -6f), new Vector2(44f, 44f));
+            TMP_Text count = CreateText("Count", circle.transform, "", 24, TextAlignmentOptions.Center);
+            count.fontStyle = FontStyles.Bold;
+            Stretch(count.rectTransform);
+            QuestBadge badge = nav.gameObject.AddComponent<QuestBadge>();
+            badge.root = root;
+            badge.badge = circle.gameObject;
+            badge.count = count;
+            circle.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Окно сюжетного диалога (пакет 5, Ф-9): затемнение на весь экран, внизу плашка с портретом,
+        /// именем, репликой и кнопкой «Далее» / «Понятно». Объект-хозяин всегда активен, плашка скрыта.
+        /// </summary>
+        private static void CreateDialogueWindow(Transform canvasT, GameRoot root, TrainWindow trainWindow)
+        {
+            var hostGo = new GameObject("DialogueWindow", typeof(RectTransform));
+            hostGo.transform.SetParent(canvasT, false);
+            Stretch((RectTransform)hostGo.transform);
+            DialogueWindow window = hostGo.AddComponent<DialogueWindow>();
+            window.root = root;
+            window.trainWindow = trainWindow;
+
+            Image dim = CreateImage("Dim", hostGo.transform, new Color(0f, 0f, 0f, 0.55f));
+            Stretch(dim.rectTransform);
+            window.panel = dim.gameObject;
+
+            Image box = CreateImage("Box", dim.transform, PanelColor);
+            Place(box.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, BottomBarHeight + 20f), new Vector2(1500f, 380f));
+
+            Image frame = CreateImage("PortraitFrame", box.transform, HeaderColor);
+            Place(frame.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(330f, 330f));
+            Image portrait = CreateImage("Portrait", frame.transform, Color.white);
+            portrait.preserveAspect = true;
+            portrait.raycastTarget = false;
+            Stretch(portrait.rectTransform);
+            portrait.rectTransform.offsetMin = new Vector2(8f, 8f);
+            portrait.rectTransform.offsetMax = new Vector2(-8f, -8f);
+            TMP_Text letter = CreateText("Letter", frame.transform, "", 160, TextAlignmentOptions.Center);
+            letter.fontStyle = FontStyles.Bold;
+            Stretch(letter.rectTransform);
+
+            TMP_Text name = CreateText("Name", box.transform, "", 36, TextAlignmentOptions.MidlineLeft);
+            name.fontStyle = FontStyles.Bold;
+            name.color = new Color(1f, 0.82f, 0.29f);
+            Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(380f, -18f), new Vector2(-560f, 50f));
+            TMP_Text counter = CreateText("Counter", box.transform, "", 24, TextAlignmentOptions.MidlineRight);
+            counter.color = new Color(1f, 1f, 1f, 0.6f);
+            Place(counter.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(160f, 50f));
+
+            TMP_Text line = CreateText("Line", box.transform, "", 30, TextAlignmentOptions.TopLeft);
+            line.enableAutoSizing = true;
+            line.fontSizeMin = 18f;
+            line.fontSizeMax = 30f;
+            line.rectTransform.anchorMin = new Vector2(0f, 0f);
+            line.rectTransform.anchorMax = new Vector2(1f, 1f);
+            line.rectTransform.offsetMin = new Vector2(380f, 120f);
+            line.rectTransform.offsetMax = new Vector2(-24f, -76f);
+
+            Button next = CreateButton("NextButton", box.transform, "Далее", new Vector2(-24f, 0f));
+            RectTransform nextRect = (RectTransform)next.transform;
+            nextRect.anchorMin = nextRect.anchorMax = nextRect.pivot = new Vector2(1f, 0f);
+            nextRect.anchoredPosition = new Vector2(-24f, 20f);
+            nextRect.sizeDelta = new Vector2(280f, 90f);
+            next.GetComponent<Image>().color = new Color(1f, 0.82f, 0.29f);
+
+            window.portrait = portrait;
+            window.portraitLetter = letter;
+            window.speakerName = name;
+            window.lineText = line;
+            window.counterText = counter;
+            window.nextButton = next;
+            window.nextLabel = next.GetComponentInChildren<TMP_Text>(true);
+            dim.gameObject.SetActive(false);
         }
 
         /// <summary>Окно дороги: открывается нажатием на линию на карте.</summary>

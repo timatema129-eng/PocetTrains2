@@ -31,6 +31,11 @@ namespace TrainManager.UI
         private readonly List<ListRow> rows = new List<ListRow>();
         private string signature;
         private float nextRefresh;
+        private string highlightAction;
+        private float highlightUntil;
+
+        private const float HighlightSeconds = 8f;
+        private static readonly Color HighlightColor = new Color(1f, 0.82f, 0.25f);
 
         private TrainInstance Train => selection != null ? selection.Selected : null;
 
@@ -51,9 +56,38 @@ namespace TrainManager.UI
 
         public void Close() => gameObject.SetActive(false);
 
+        /// <summary>
+        /// Подсветить кнопки состояния (пакет 5, Ф-9: после рассказа Дяди Стена про ТО): мигают несколько секунд.
+        /// action "maintain" подсвечивает ТО, а если поезд сломан — ещё ремонт и буксир.
+        /// </summary>
+        public void Highlight(string action)
+        {
+            highlightAction = action;
+            highlightUntil = Time.unscaledTime + HighlightSeconds;
+        }
+
+        private void UpdateHighlight()
+        {
+            if (highlightAction == null) return;
+            bool on = Time.unscaledTime < highlightUntil;
+            float k = on ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f) : 0f;
+            foreach (ListRow row in rows)
+            {
+                if (row == null || row.button == null) continue;
+                bool target = row.action == highlightAction ||
+                              (highlightAction == "maintain" && (row.action == "repair" || row.action == "tow"));
+                if (!target || row.button.image == null) continue;
+                row.button.image.color = Color.Lerp(Color.white, HighlightColor, k);
+                if (row.button2 != null && row.button2.image != null)
+                    row.button2.image.color = row.button.image.color;
+            }
+            if (!on) highlightAction = null;
+        }
+
         private void Update()
         {
             if (root == null || !root.IsReady) return;
+            UpdateHighlight();
             if (signature != null && Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 0.3f;
 
@@ -166,6 +200,8 @@ namespace TrainManager.UI
                 repair.SetSecond(Loc.T("station.repair_scrap", root.Maintenance.GetRepairScrap(train)),
                     () => root.Maintenance.TryRepair(Train, true));
             }
+            if (DevMode.Enabled && train.breakdown == BreakdownState.None)
+                AddRow("  <color=#ff66cc>DEV</color>", "DEV: сломать", () => root.Maintenance.DevBreak(Train));
             if (train.state == TrainState.Stranded)
             {
                 ListRow tow = AddRow("  " + Loc.T("station.broken_hint"), Loc.T("trains.tow", root.Maintenance.GetTowPrice(train)),

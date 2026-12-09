@@ -240,7 +240,12 @@ namespace TrainManager.UI
             }
 
             // ---- Метро (только крупные города) ----
-            if (root.Metro.CanHaveMetro(City))
+            if (root.Metro.IsMetroCity(City) && !root.Metro.CanHaveMetro(City))
+            {
+                // Пакет 5, Ф-10: метро в этом городе будет позже — замок и подсказка
+                AddRow("<b>" + Loc.T("station.metro_button") + "</b> · <color=#a0a0a0>" + root.Metro.LockHint(City) + "</color>");
+            }
+            else if (root.Metro.CanHaveMetro(City))
             {
                 MetroState metro = root.Metro.Get(City);
                 CityData metroCity = City;
@@ -254,8 +259,10 @@ namespace TrainManager.UI
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId))
             {
                 int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
-                AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " +
-                       Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q)));
+                string when = QuestService.HasDeadline(q)
+                    ? Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q))
+                    : Loc.T("quests.no_deadline", root.Quests.DescribeReward(q));
+                AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " + when);
             }
 
             // ---- Бокс в этом городе: привези вагоны, чтобы забрать ----
