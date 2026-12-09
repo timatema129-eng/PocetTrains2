@@ -22,10 +22,13 @@ namespace TrainManager.Core
         /// <summary>Цена в монетах (0 у вагона за доллары).</summary>
         public long price;
         public long priceDollars;
+        /// <summary>Доход в монетах (0 у вагона за доллары).</summary>
         public long income;
+        /// <summary>Доход в долларах (только у вагона за доллары).</summary>
+        public long incomeDollars;
 
-        /// <summary>Чистая прибыль, если довезти: доход минус цена (у вагона за доллары — весь доход в монетах).</summary>
-        public long Profit => income - price;
+        /// <summary>Чистая прибыль, если довезти: доход минус цена — в монетах, у вагона за доллары — в долларах.</summary>
+        public long Profit => forDollars ? incomeDollars - priceDollars : income - price;
     }
 
     /// <summary>
@@ -278,7 +281,8 @@ namespace TrainManager.Core
                 forDollars = forDollars,
                 price = forDollars ? 0 : WagonPricing.Price(db, type, km, isOnLine, spread),
                 priceDollars = forDollars ? WagonPricing.DollarPrice(db, type, km) : 0,
-                income = forDollars ? WagonPricing.DollarIncome(db, type, km) : WagonPricing.Income(db, type, km)
+                income = forDollars ? 0 : WagonPricing.Income(db, type, km),
+                incomeDollars = forDollars ? WagonPricing.DollarIncome(db, type, km) : 0
             };
         }
 
@@ -528,7 +532,8 @@ namespace TrainManager.Core
                 originCityId = offer.origin.cityId,
                 incomeCoins = offer.income,
                 paidCoins = offer.price,
-                paidDollars = offer.priceDollars
+                paidDollars = offer.priceDollars,
+                incomeDollars = offer.incomeDollars
             };
             state.wagons.Add(wagon);
             MarkBought(offer.origin.cityId, offer);
@@ -684,7 +689,7 @@ namespace TrainManager.Core
             if (wagon == null) return 0;
             // Вагон за доллары продаётся за монеты: доллары × курс-ориентир из базы × доля продажи
             if (wagon.paidDollars > 0)
-                return (long)Mathf.Floor(wagon.paidDollars * db.dollarWagonCoinsPerDollar * db.wagonSellShare);
+                return (long)Mathf.Floor(wagon.paidDollars * WagonPricing.AverageRate(db) * db.wagonSellShare);
             long paid = wagon.paidCoins;
             if (paid <= 0)
             {
@@ -751,8 +756,11 @@ namespace TrainManager.Core
 
                 train.wagonIds.RemoveAt(i);
                 state.wagons.Remove(wagon);
-                wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.Name}");
-                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.Name}, +{wagon.incomeCoins} монет");
+                if (wagon.incomeDollars > 0)
+                    wallet.Add(Currency.Dollars, wagon.incomeDollars, $"доставка вагона за $ в {city.Name}");
+                if (wagon.incomeCoins > 0)
+                    wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.Name}");
+                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.Name}, +{wagon.incomeCoins} монет, +{wagon.incomeDollars} $");
                 events.RaiseWagonDelivered(wagon, city, wagon.incomeCoins);
             }
         }

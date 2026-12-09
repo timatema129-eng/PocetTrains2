@@ -362,7 +362,9 @@ namespace TrainManager.UI
                         ? "<color=#8fd0ff>" + Loc.T("offer.on_line") + "</color>"
                         : "<color=#c0a080>" + Loc.T("offer.off_line") + "</color>";
                 string price = offer.forDollars ? offer.priceDollars + " $" : offer.price.ToString();
-                AddRow("  " + badge + " " + Loc.T("station.offer2", offer.destination.Name, offer.distanceKm, offer.income, offer.Profit),
+                string income = offer.forDollars ? offer.incomeDollars + " $" : offer.income.ToString();
+                string profit = offer.forDollars ? offer.Profit + " $" : offer.Profit.ToString();
+                AddRow("  " + badge + " " + Loc.T("station.offer2", offer.destination.Name, offer.distanceKm, income, profit),
                     Loc.T("common.buy_price", price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
             }
 

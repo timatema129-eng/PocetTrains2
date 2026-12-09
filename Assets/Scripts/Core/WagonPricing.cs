@@ -68,12 +68,27 @@ namespace TrainManager.Core
         public static float DollarChance(GameDatabase db) =>
             Mathf.Clamp01(db.rareBoxDropChance * db.dollarWagonChanceMultiplier);
 
-        /// <summary>Цена вагона за доллары: норма в монетах / dollarWagonCoinsPerDollar, не меньше 1 $.</summary>
-        public static long DollarPrice(GameDatabase db, WagonData type, float km) =>
-            (long)Mathf.Max(1f, Mathf.Round(NormPrice(db, type, km) / Mathf.Max(1f, db.dollarWagonCoinsPerDollar)));
+        /// <summary>Средний курс обмена (середина между exchangeMinRate и exchangeMaxRate), монет за 1 $.</summary>
+        public static float AverageRate(GameDatabase db) =>
+            Mathf.Max(1f, (db.exchangeMinRate + db.exchangeMaxRate) * 0.5f);
 
-        /// <summary>Доход вагона за доллары (в монетах): обычный доход × dollarWagonIncomeMultiplier.</summary>
-        public static long DollarIncome(GameDatabase db, WagonData type, float km) =>
-            (long)Mathf.Round(Income(db, type, km) * db.dollarWagonIncomeMultiplier);
+        /// <summary>
+        /// Цена вагона за доллары: цена дорогого вагона (вне линии) в монетах, переведённая в $ по среднему курсу,
+        /// не меньше 1 $.
+        /// </summary>
+        public static long DollarPrice(GameDatabase db, WagonData type, float km) =>
+            (long)Mathf.Max(1f, Mathf.Round(NormPrice(db, type, km) * db.wagonOffLinePriceMultiplier / AverageRate(db)));
+
+        /// <summary>
+        /// Доход вагона за доллары — В ДОЛЛАРАХ (решение Артема 09.12): обычный доход × dollarWagonIncomeMultiplier,
+        /// переведённый по среднему курсу; всегда хотя бы на 1 $ больше цены. Выгода в монетах зависит от курса
+        /// в момент обмена: при высоком курсе такой вагон выгоднее обычного, при низком — примерно как обычный.
+        /// </summary>
+        public static long DollarIncome(GameDatabase db, WagonData type, float km)
+        {
+            long price = DollarPrice(db, type, km);
+            long income = (long)Mathf.Round(Income(db, type, km) * db.dollarWagonIncomeMultiplier / AverageRate(db));
+            return System.Math.Max(price + 1, income);
+        }
     }
 }

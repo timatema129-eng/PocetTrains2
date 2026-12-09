@@ -37,6 +37,9 @@ namespace TrainManager.Core
         /// <summary>Сколько долларов заплачено (вагон за доллары, Ф-4). 0 — куплен за монеты.</summary>
         public long paidDollars;
 
+        /// <summary>Доход за доставку в долларах (вагон за доллары). У обычного вагона 0 — он приносит incomeCoins.</summary>
+        public long incomeDollars;
+
         public WagonLocation location;
 
         /// <summary>cityId (склад станции) или instanceId поезда — смотря по location.</summary>

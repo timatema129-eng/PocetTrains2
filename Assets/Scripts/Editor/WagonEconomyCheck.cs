@@ -38,8 +38,13 @@ namespace TrainManager.EditorTools
                 sb.AppendLine($"{km,6:0} | {onMin}–{onMax} | {offMin}–{offMax} | {income} | {fuel:0.#} | {worst:0.#}" +
                               (worst < -0.5f ? "  ← МИНУС" : ""));
             }
-            sb.AppendLine($"Вагон за $: шанс {WagonPricing.DollarChance(db) * 100f:0.#} % на позицию; 500 км — " +
-                          $"{WagonPricing.DollarPrice(db, type, 500f)} $ → доход {WagonPricing.DollarIncome(db, type, 500f)} монет");
+            foreach (float km in new[] { 500f, 2000f })
+            {
+                long p = WagonPricing.DollarPrice(db, type, km), inc = WagonPricing.DollarIncome(db, type, km);
+                sb.AppendLine($"Вагон за $ ({WagonPricing.DollarChance(db) * 100f:0.#} % позиций), {km:0} км: {p} $ → {inc} $; " +
+                              $"прибыль {inc - p} $ = {(inc - p) * db.exchangeMinRate}–{(inc - p) * db.exchangeMaxRate} монет по курсу " +
+                              $"(обычный вагон: {WagonPricing.Income(db, type, km) - WagonPricing.Price(db, type, km, false, 0f)} монет)");
+            }
             if (ok) Debug.Log(sb + "Правило «в ноль» соблюдается.");
             else Debug.LogError(sb + "Правило «в ноль» НАРУШЕНО — поправь цены/доход в GameDatabase.");
         }
