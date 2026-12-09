@@ -1,5 +1,7 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using TrainManager.Map;
 using TrainManager.Core;
 using TrainManager.Data;
 using TrainManager.Trains;
@@ -8,14 +10,26 @@ using TrainManager.Localization;
 namespace TrainManager.UI
 {
     /// <summary>
-    /// Текст со статусом поезда — чтобы всё было видно и проверяемо на экране.
+    /// Текст со статусом выбранного поезда (верхняя панель): цвет, «Стандарт №2», состояние.
+    /// Нажатие — карта плавно едет к этому поезду.
     /// </summary>
-    public class TrainStatusText : MonoBehaviour
+    public class TrainStatusText : MonoBehaviour, IPointerClickHandler
     {
         public GameRoot root;
         public TMP_Text text;
 
         public TrainSelection selection;
+        [Tooltip("Карта: по нажатию на текст едет к выбранному поезду")]
+        public MapNavigator navigator;
+        [Tooltip("По нажатию на текст открывается окно выбранного поезда")]
+        public TrainWindow trainWindow;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (selection == null) return;
+            if (navigator != null) navigator.FlyToTrain(selection.Selected);
+            if (trainWindow != null) trainWindow.Open(selection.Selected);
+        }
 
         private float nextRefresh;
 
@@ -58,7 +72,7 @@ namespace TrainManager.UI
             }
 
             TrainData model = root.Trains.GetModel(train);
-            text.text = Loc.T("status.train", root.Trains.GetDisplayName(train), train.instanceId, TrainStats.Describe(train, model)) + "\n" +
+            text.text = $"<color={root.Branches.GetColorHex(train)}>■</color> " + Loc.T("status.train", root.Trains.GetDisplayName(train), train.instanceId, TrainStats.Describe(train, model)) + "\n" +
                         Loc.T("status.details", Loc.T("train_state." + train.state),
                             root.Wagons.GetTrainUsedSlots(train), root.Wagons.GetTrainCapacity(train),
                             train.fuel, root.Fuel.GetCapacity(train),

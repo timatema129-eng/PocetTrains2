@@ -28,6 +28,7 @@ namespace TrainManager.EditorTools
             }
 
             PlayerSettings.productName = "Train Manager";
+            ParisPrototypeBuilder.ApplyAppIcon();
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.trainmanager.game");
             // Игра в альбомной ориентации (поворот только между двумя альбомными)
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;

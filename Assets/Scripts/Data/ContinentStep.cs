@@ -42,5 +42,6 @@ namespace TrainManager.Data
         public const string Teleport = "teleport";          // Южная Америка: телепорт
         public const string UnderseaLine = "undersea_line"; // Океания: подводный путь в Америку
         public const string StoryFinale = "story_finale";   // Северная Америка: финал сюжета
+        public const string Metro = "metro";                // Россия/Азия: метро (сначала в Москве, пакет 5, Ф-10)
     }
 }

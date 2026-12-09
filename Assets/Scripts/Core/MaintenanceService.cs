@@ -165,6 +165,15 @@ namespace TrainManager.Core
             events.RaiseTrainConditionChanged(train);
         }
 
+        /// <summary>DEV (окно поезда в режиме разработчика): лёгкая поломка сразу — проверить диалог Дяди Стена и ремонт.</summary>
+        public void DevBreak(TrainInstance train)
+        {
+            if (train == null || train.breakdown != BreakdownState.None) return;
+            train.breakdown = BreakdownState.Light;
+            Debug.Log($"[Service] DEV: {train.instanceId} сломан");
+            events.RaiseTrainConditionChanged(train);
+        }
+
         // ================= Ремонт =================
 
         public long GetRepairCoins(TrainInstance train)

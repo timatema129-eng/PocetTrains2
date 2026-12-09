@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
@@ -15,10 +16,43 @@ namespace TrainManager.Trains
     /// • Сильное приближение (масштаб ≥ modelMinZoom): видны модельки поездов. Они не налезают друг на друга:
     ///   стоящие в городе — стопкой над станцией, едущие рядом — раздвигаются поперёк дороги.
     /// Выбранный поезд подсвечивается жёлтым.
+    /// Кнопкой в верхней панели поезда можно скрыть: все / только выбранный / никаких (Visibility).
     /// Висит на карте (content), поэтому масштаб карты = transform.localScale.x.
     /// </summary>
     public class TrainLayer : MonoBehaviour
     {
+        /// <summary>Какие поезда видны на карте. Настройка телефона (PlayerPrefs), не часть сохранения игры.</summary>
+        public enum TrainVisibility { All = 0, SelectedOnly = 1, None = 2 }
+
+        private const string VisibilityPrefsKey = "map.trains_visibility";
+        private static TrainVisibility? visibility;
+
+        public static event System.Action VisibilityChanged;
+
+        public static TrainVisibility Visibility
+        {
+            get
+            {
+                if (visibility == null)
+                {
+                    int saved = PlayerPrefs.GetInt(VisibilityPrefsKey, 0);
+                    visibility = saved >= 0 && saved <= 2 ? (TrainVisibility)saved : TrainVisibility.All;
+                }
+                return visibility.Value;
+            }
+            set
+            {
+                if (visibility == value) return;
+                visibility = value;
+                PlayerPrefs.SetInt(VisibilityPrefsKey, (int)value);
+                PlayerPrefs.Save();
+                VisibilityChanged?.Invoke();
+            }
+        }
+
+        /// <summary>Следующий режим по кругу: все → только выбранный → скрыты → все.</summary>
+        public static void CycleVisibility() => Visibility = (TrainVisibility)(((int)Visibility + 1) % 3);
+
         public GameRoot root;
         public MapView map;
         public TrainSelection selection;
@@ -32,6 +66,13 @@ namespace TrainManager.Trains
         public Sprite chevronSprite;
         [Tooltip("Наконечник — где сейчас поезд (когда моделька не видна)")]
         public Sprite headSprite;
+
+        [Header("Выбранный поезд")]
+        [Tooltip("Кружок-метка над выбранным поездом (виден при любом масштабе карты)")]
+        public Sprite pinSprite;
+        [Tooltip("Размер метки на экране, px")]
+        public float pinSize = 46f;
+        public Color pinColor = new Color(1f, 0.85f, 0.2f, 1f);
 
         [Header("Масштаб")]
         [Tooltip("С какого масштаба карты видны модельки поездов")]
@@ -59,6 +100,13 @@ namespace TrainManager.Trains
         private readonly List<Image> headPool = new List<Image>();
         private int outlineUsed, fillUsed, chevronUsed, headUsed;
 
+        // Метка выбранного поезда: кружок с номером поезда
+        private RectTransform pin;
+        private Image pinImage;
+        private TMP_Text pinLabel;
+        private bool hasSelectedAnchor;
+        private Vector2 selectedAnchor;
+
         private void Start()
         {
             if (template != null) template.gameObject.SetActive(false);
@@ -78,9 +126,11 @@ namespace TrainManager.Trains
 
             outlineUsed = fillUsed = chevronUsed = headUsed = 0;
             placed.Clear();
+            hasSelectedAnchor = false;
 
             // Выбранный поезд — последним: его маршрут рисуется поверх остальных
             var trains = root.State.trains;
+            TrainVisibility mode = Visibility;
             TrainView selectedView = null;
             for (int pass = 0; pass < 2; pass++)
             {
@@ -90,6 +140,12 @@ namespace TrainManager.Trains
                     bool isSelected = train.instanceId == selectedId;
                     if ((pass == 1) != isSelected) continue;
                     if (!views.TryGetValue(train.instanceId, out TrainView view)) continue;
+                    if (mode == TrainVisibility.None || (mode == TrainVisibility.SelectedOnly && !isSelected))
+                    {
+                        // Скрыт кнопкой: ни модельки, ни маршрута (пулы линий спрячутся ниже)
+                        SetVisible(view, false);
+                        continue;
+                    }
 
                     DrawTrain(train, view, isSelected, showModels, zoom);
                     if (isSelected) selectedView = view;
@@ -103,6 +159,65 @@ namespace TrainManager.Trains
             Hide(fillPool, fillUsed);
             Hide(chevronPool, chevronUsed);
             Hide(headPool, headUsed);
+
+            UpdatePin(selectedId, zoom);
+        }
+
+        /// <summary>
+        /// Метка над выбранным поездом — кружок цвета выделения с номером поезда. Видна при любом масштабе,
+        /// поэтому даже без приближения понятно, где выбранный поезд (П-3).
+        /// </summary>
+        private void UpdatePin(string selectedId, float zoom)
+        {
+            EnsurePin();
+            if (pin == null) return;
+            if (!hasSelectedAnchor)
+            {
+                if (pin.gameObject.activeSelf) pin.gameObject.SetActive(false);
+                return;
+            }
+            if (!pin.gameObject.activeSelf) pin.gameObject.SetActive(true);
+
+            float k = 1f / zoom; // размер на экране не зависит от масштаба карты
+            pin.localScale = new Vector3(k, k, 1f);
+            pin.anchoredPosition = selectedAnchor + Vector2.up * (pinSize * 0.5f + 6f) * k;
+            pin.SetAsLastSibling();
+
+            TrainInstance train = root.State.FindTrain(selectedId);
+            if (train != null)
+            {
+                string number = train.number > 0 ? train.number.ToString() : "?";
+                if (pinLabel != null && pinLabel.text != number) pinLabel.text = number;
+                if (pinImage != null) pinImage.color = pinColor;
+            }
+        }
+
+        private void EnsurePin()
+        {
+            if (pin != null || modelsLayer == null) return;
+            var go = new GameObject("SelectedTrainPin", typeof(RectTransform));
+            go.transform.SetParent(modelsLayer, false);
+            pin = (RectTransform)go.transform;
+            pin.sizeDelta = new Vector2(pinSize, pinSize);
+            pinImage = go.AddComponent<Image>();
+            pinImage.sprite = pinSprite;
+            pinImage.raycastTarget = false;
+            pinImage.color = pinColor;
+
+            var labelGo = new GameObject("Number", typeof(RectTransform));
+            labelGo.transform.SetParent(pin, false);
+            var lr = (RectTransform)labelGo.transform;
+            lr.anchorMin = Vector2.zero;
+            lr.anchorMax = Vector2.one;
+            lr.offsetMin = lr.offsetMax = Vector2.zero;
+            pinLabel = labelGo.AddComponent<TextMeshProUGUI>();
+            pinLabel.alignment = TextAlignmentOptions.Center;
+            pinLabel.fontSize = pinSize * 0.55f;
+            pinLabel.fontStyle = FontStyles.Bold;
+            pinLabel.color = new Color(0.08f, 0.08f, 0.1f);
+            pinLabel.raycastTarget = false;
+            TMP_Text sample = template != null ? template.GetComponentInChildren<TMP_Text>(true) : null;
+            if (sample != null) pinLabel.font = sample.font;
         }
 
         /// <summary>Новые поезда — новые модельки, удалённые — убрать.</summary>
@@ -165,6 +280,11 @@ namespace TrainManager.Trains
             if (!showModels)
             {
                 SetVisible(view, false);
+                if (isSelected)
+                {
+                    hasSelectedAnchor = true;
+                    selectedAnchor = position;
+                }
                 return;
             }
 
@@ -192,8 +312,14 @@ namespace TrainManager.Trains
             float flip = onTheWay && dir.x > 0.01f ? -1f : 1f;
             rect.localScale = new Vector3(flip, 1f, 1f);
 
+            // Цвет корпуса — свой у каждого поезда (Ф-1); выбранный отмечен меткой с номером сверху
             Image image = view.Image;
-            if (image != null) image.color = isSelected ? selectedColor : stranded ? strandedColor : normalColor;
+            if (image != null) image.color = stranded ? strandedColor : root.Branches.GetBodyTint(train);
+            if (isSelected)
+            {
+                hasSelectedAnchor = true;
+                selectedAnchor = center + Vector2.up * (size.y * 0.5f);
+            }
         }
 
         private static void SetVisible(TrainView view, bool visible)

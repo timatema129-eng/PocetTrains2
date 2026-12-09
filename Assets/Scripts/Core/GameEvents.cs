@@ -67,11 +67,14 @@ namespace TrainManager.Core
 
         /// <summary>Задания изменились: появилось, прогресс, выполнено, истекло.</summary>
         public event Action QuestsChanged;
-        /// <summary>Получено достижение.</summary>
-        public event Action<AchievementData> AchievementUnlocked;
+        /// <summary>Достигнута ступень достижения (баннер; награду забирают кнопкой).</summary>
+        public event Action<AchievementStep> AchievementReady;
+        /// <summary>Награда за ступень забрана (полёт награды в кошелёк).</summary>
+        public event Action<AchievementStep> AchievementClaimed;
 
         public void RaiseQuestsChanged() => QuestsChanged?.Invoke();
-        public void RaiseAchievementUnlocked(AchievementData a) => AchievementUnlocked?.Invoke(a);
+        public void RaiseAchievementReady(AchievementStep step) => AchievementReady?.Invoke(step);
+        public void RaiseAchievementClaimed(AchievementStep step) => AchievementClaimed?.Invoke(step);
 
         /// <summary>Просмотрена реклама или забран бонус.</summary>
         public event Action AdsChanged;

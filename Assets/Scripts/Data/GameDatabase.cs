@@ -26,8 +26,8 @@ namespace TrainManager.Data
         [Tooltip("Какой поезд есть у игрока в новой игре")]
         public TrainData startTrain;
 
-        [Tooltip("Монеты в новой игре")]
-        public long startCoins = 500;
+        [Tooltip("Монеты в новой игре (10 000 — после плейтеста 08.12)")]
+        public long startCoins = 10000;
         [Tooltip("Доллары в новой игре")]
         public long startDollars = 20;
         [Tooltip("ДЛЯ ТЕСТА: сколько дополнительных поездов той же модели дать в новой игре (проверка переключения поездов)")]
@@ -46,7 +46,8 @@ namespace TrainManager.Data
             new ContinentStep { regionId = "europe", chapterName = "Глава 1. Европа",
                 rewardText = "старт игры: вагоны, маршруты, толчок" },
             new ContinentStep { regionId = "asia", chapterName = "Глава 2. Россия и Азия",
-                rewardText = "широкие пути (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.WideGauge } },
+                rewardText = "метро в Москве, широкие пути (скоро)",
+                unlocksFeatures = new List<string> { ContinentFeatures.Metro, ContinentFeatures.WideGauge } },
             new ContinentStep { regionId = "africa", chapterName = "Глава 3. Африка",
                 rewardText = "ценные и срочные грузы (скоро)", unlocksFeatures = new List<string> { ContinentFeatures.CargoTypes } },
             new ContinentStep { regionId = "south_america", chapterName = "Глава 4. Южная Америка",
@@ -70,8 +71,37 @@ namespace TrainManager.Data
         [Min(1)] public int wagonOfferCount = 6;
         [Tooltip("Из скольких ближайших городов случайно выбираются города назначения")]
         [Min(1)] public int wagonOfferPool = 20;
-        [Tooltip("Раз во сколько минут (реального времени) обновляется список вагонов")]
+        [Tooltip("Раз во сколько минут меняется бонус станции (подарок/реклама). С 09.12 вагоны так не обновляются — см. ниже")]
         [Min(1)] public int wagonOfferRefreshMinutes = 30;
+
+        [Header("Wagon offers (пакет 3, 09.12; числа — черновик)")]
+        [Tooltip("Купленная позиция заменяется новым вагоном через столько секунд (минимум)")]
+        [Min(0)] public int wagonRespawnSecondsMin = 20;
+        [Tooltip("…и максимум (для каждой покупки случайно между min и max)")]
+        [Min(0)] public int wagonRespawnSecondsMax = 60;
+        [Tooltip("Непроданный вагон в списке сменяется новым через столько минут (минимум). У каждой позиции свой срок")]
+        [Min(1)] public int wagonOfferLifeMinutesMin = 3;
+        [Tooltip("…и максимум")]
+        [Min(1)] public int wagonOfferLifeMinutesMax = 10;
+        [Tooltip("Доля вагонов «по линии» (город назначения на ветке поезда, которая проходит через станцию)")]
+        [Range(0f, 1f)] public float wagonOnLineShare = 0.6f;
+        [Tooltip("Сколько первых позиций списка всегда «по линии», если через станцию проходит ветка")]
+        [Min(0)] public int wagonOnLineGuaranteed = 2;
+        [Tooltip("Цена вагона «по линии» относительно нормы (дешевле)")]
+        [Min(0.01f)] public float wagonOnLinePriceMultiplier = 0.85f;
+        [Tooltip("Цена вагона «вне линии» относительно нормы (дороже)")]
+        [Min(0.01f)] public float wagonOffLinePriceMultiplier = 1.2f;
+        [Tooltip("Разброс цены обычного вагона: 0.3 = от −30 % до +30 %")]
+        [Range(0f, 0.9f)] public float wagonPriceSpread = 0.3f;
+        [Tooltip("Во сколько раз путь по рельсам длиннее прямой (для правила «в ноль»: худший расход топлива)")]
+        [Min(1f)] public float wagonRouteDetour = 1.3f;
+
+        [Header("Dollar wagons (Ф-4, 09.12)")]
+        [Tooltip("Шанс вагона за доллары = шанс редкого бокса × это число (решение Артема 08.12: в 2 раза чаще)")]
+        [Min(0f)] public float dollarWagonChanceMultiplier = 2f;
+        [Tooltip("Вагон за доллары и платят за него, и приносит он доллары (09.12). Цена = цена вагона «вне линии» по среднему курсу (мин. 1 $). " +
+                 "Доход в $ = обычный доход × это число по среднему курсу (минимум цена + 1 $). Выгода в монетах зависит от курса обмена")]
+        [Min(1f)] public float dollarWagonIncomeMultiplier = 3f;
 
         [Header("Fuel (черновик баланса)")]
         [Tooltip("Топлива на 1 км пути")]
@@ -199,7 +229,14 @@ namespace TrainManager.Data
                 durationMinutes = 180, reward = new RewardData { boxIds = new List<string> { "box_epic" } } },
             new QuestTemplate { templateId = "take_epic", kind = QuestKind.TakeFrom, minWagons = 3, maxWagons = 5,
                 durationMinutes = 180, reward = new RewardData { boxIds = new List<string> { "box_epic" } } },
+            // Побочные (пакет 5, Ф-5): без срока, монеты
+            new QuestTemplate { templateId = "side_deliver", kind = QuestKind.DeliverTo, category = QuestCategory.Side,
+                minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } },
+            new QuestTemplate { templateId = "side_take", kind = QuestKind.TakeFrom, category = QuestCategory.Side,
+                minWagons = 4, maxWagons = 8, reward = new RewardData { coins = 1500 } },
         };
+        [Tooltip("Сколько побочных заданий (без срока) может висеть одновременно; новые появляются сразу, как место освободилось")]
+        [Min(0)] public int maxSideQuests = 2;
 
         [Header("Achievements (черновик наград)")]
         public List<AchievementData> achievements = new List<AchievementData>
@@ -214,6 +251,49 @@ namespace TrainManager.Data
             new AchievementData { achievementId = "km_10000", displayName = "10 000 км", stat = AchievementStat.DistanceKm, target = 10000, reward = new RewardData { dollars = 10 } },
             new AchievementData { achievementId = "quest_1", displayName = "Первое задание", stat = AchievementStat.QuestsCompleted, target = 1, reward = new RewardData { dollars = 5 } },
         };
+
+        [Header("Achievements v2 (пакет 6): карточки со ступенями, награда кнопкой «Забрать»")]
+        [Tooltip("Старый список achievements выше больше не используется. ID ступени = lineId_target; " +
+                 "у старых достижений ID совпадают, полученные раньше не выдаются второй раз")]
+        public List<AchievementLine> achievementLines = DefaultAchievementLines();
+        [Tooltip("Чудеса мира: награды за достопримечательности по кругу (монеты → доллары → обычный бокс)")]
+        public long landmarkRewardCoins = 1000;
+        public long landmarkRewardDollars = 5;
+        [Tooltip("Коллекция «все чудеса материка»: эпический бокс + доллары")]
+        public long landmarkCollectionDollars = 10;
+
+        public static List<AchievementLine> DefaultAchievementLines()
+        {
+            const AchievementGroup L = AchievementGroup.Logistics, N = AchievementGroup.Network,
+                T = AchievementGroup.Trains, S = AchievementGroup.Story;
+            return new List<AchievementLine>
+            {
+                AchievementLine.Make("delivered", L, AchievementStat.WagonsDelivered,
+                    AchievementLine.Coins(10, 200), AchievementLine.Dollars(100, 5), AchievementLine.Box(500, "box_rare"), AchievementLine.Box(1000, "box_epic")),
+                AchievementLine.Make("coins", L, AchievementStat.CoinsEarned,
+                    AchievementLine.Dollars(10000, 3), AchievementLine.Dollars(100000, 10), AchievementLine.Box(1000000, "box_epic")),
+                AchievementLine.Make("bought", L, AchievementStat.WagonsBought,
+                    AchievementLine.Coins(25, 500), AchievementLine.Box(250, "box_common", 5)),
+                AchievementLine.Make("quest", L, AchievementStat.QuestsCompleted,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Box(5, "box_common"), AchievementLine.Box(25, "box_rare")),
+                AchievementLine.Make("region", N, AchievementStat.RegionsUnlocked,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Dollars(3, 15), AchievementLine.Box(6, "box_epic")),
+                AchievementLine.Make("lines", N, AchievementStat.LinesBought,
+                    AchievementLine.Coins(10, 300), AchievementLine.Coins(25, 1500), AchievementLine.Dollars(50, 10)),
+                AchievementLine.Make("metro", N, AchievementStat.MetrosBuilt,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Box(3, "box_rare")),
+                AchievementLine.Make("km", T, AchievementStat.DistanceKm,
+                    AchievementLine.Dollars(1000, 2), AchievementLine.Dollars(10000, 10), AchievementLine.Box(100000, "box_epic")),
+                AchievementLine.Make("assembled", T, AchievementStat.TrainsAssembled,
+                    AchievementLine.Coins(1, 200), AchievementLine.Box(5, "box_rare")),
+                AchievementLine.Make("fleet", T, AchievementStat.TrainsOwned,
+                    AchievementLine.Coins(5, 1000), AchievementLine.Dollars(10, 10)),
+                AchievementLine.Make("chapters", S, AchievementStat.ChaptersOpened,
+                    AchievementLine.Dollars(2, 5), AchievementLine.Box(4, "box_rare"), AchievementLine.Box(6, "box_epic", 20)),
+                AchievementLine.Make("talks", S, AchievementStat.DialoguesSeen,
+                    AchievementLine.Coins(1, 300), AchievementLine.Dollars(2, 3)),
+            };
+        }
 
         [Header("Ads (черновик: лимиты и награды — уточнить)")]
         [Tooltip("Ежедневная серия: награда за каждый просмотр по порядку; последняя — супербонус")]
@@ -412,6 +492,11 @@ namespace TrainManager.Data
             new MetroCity("melbourne", "big"),
             new MetroCity("sydney", "big")
         };
+        [Tooltip("Первое метро (пакет 5, Ф-10): открывается вместе с механикой metro (глава «Россия и Азия»)")]
+        public string metroFirstCityId = "moscow";
+        [Tooltip("В остальных городах из списка метро открывается, когда открыто столько глав (материков из Continents). " +
+                 "3 = после главы, выбранной следующей после «Россия и Азия»")]
+        [Min(1)] public int metroOtherCitiesChapters = 3;
         [Tooltip("Построить метро (первая ветка с одной станцией), монет")]
         [Min(0)] public int metroBuildCoins = 5000;
         [Tooltip("Новая станция = база + шаг × уже открытых станций в этом метро")]
@@ -438,8 +523,15 @@ namespace TrainManager.Data
 
         [Header("Time")]
         [Min(0.01f)]
-        [Tooltip("Сколько реальных секунд длится 1 единица времени (дистанция / скорость)")]
-        public float secondsPerTimeUnit = 1f;
+        [Tooltip("Сколько реальных секунд длится 1 единица времени (дистанция / скорость). " +
+                 "2.5 — после плейтеста 08.12: поездки были слишком быстрыми")]
+        public float secondsPerTimeUnit = 2.5f;
+
+        /// <summary>
+        /// Версия правок баланса, которые сборщик сцены один раз вносит в уже существующую базу
+        /// (ParisPrototypeBuilder.ApplyBalanceUpdates). Руками не менять. По умолчанию 0: у старой базы поля нет.
+        /// </summary>
+        [HideInInspector] public int balanceVersion = 0;
 
         /// <summary>Место материка в очереди открытия (0 — первый) или -1, если его нет в списке.</summary>
         public int GetContinentIndex(string regionId)

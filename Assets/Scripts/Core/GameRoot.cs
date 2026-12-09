@@ -39,6 +39,7 @@ namespace TrainManager.Core
         public RewardService Rewards { get; private set; }
         public QuestService Quests { get; private set; }
         public AchievementService Achievements { get; private set; }
+        public StoryService Story { get; private set; }
         public AdsService Ads { get; private set; }
         public MetroService Metro { get; private set; }
         /// <summary>Боксы в городах, кампании регионов, маглев-боксы (07.12).</summary>
@@ -108,11 +109,12 @@ namespace TrainManager.Core
             Depot = new DepotService(State, Wallet, Network, Branches, Events, () => Wagons); // депо: собранные поезда, установка, замена
             Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet, Branches);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
+            Wagons.Branches = Branches; // «по линии / вне линии» в списке вагонов станции
             Parts = new PartsService(State, database, Wallet, Trains, Events);
             Exchange = new ExchangeService(database, clock, Wallet);
             Rewards = new RewardService(State, database, Wallet, Parts, Events);
             Quests = new QuestService(State, database, clock, Events, Network, Rewards); // подписывается на доставку
-            Metro = new MetroService(State, database, clock, Wallet, Events);
+            Metro = new MetroService(State, database, clock, Wallet, Events, Network);
             Ads = new AdsService(State, database, clock, Rewards, Wagons, new StubAdService(), Events); // позже — реальный SDK
             BoxDrops = new BoxDropService(State, database, clock, Events, Network, Parts, Trains); // подписывается на рейсы и доставку
 
@@ -120,10 +122,14 @@ namespace TrainManager.Core
                 StartNewGame();
             else
                 Repair();
+            GiveStartCapital();
             GiveTestKit();
+            Trains.EnsureNumbers(); // номера «Стандарт №2» поездам из старых сохранений
 
             // Достижения — после стартовой сети, чтобы стартовый регион и бесплатные линии не считались
             Achievements = new AchievementService(State, database, Events, Rewards);
+            // Сюжет: диалоги персонажей (Дядя Стен после первой поломки и т.п.), до догоняющего Tick
+            Story = new StoryService(State, Events);
 
             // Подписки на сохранение — ДО догоняющего Tick, чтобы офлайн-выгрузка тоже сохранилась.
             // Событие только помечает «надо сохранить»; сам файл пишется не чаще раза в SaveIntervalSeconds
@@ -143,7 +149,8 @@ namespace TrainManager.Core
             Events.QuestsChanged += () => RequestSave();
             Events.AdsChanged += () => RequestSave();
             Events.MetroChanged += cityId => RequestSave();
-            Events.AchievementUnlocked += a => RequestSave();
+            Events.AchievementReady += a => RequestSave();
+            Events.AchievementClaimed += a => RequestSave();
             Events.BoxDropsChanged += () => RequestSave();
 
             // Догнать время, пока игра была закрыта: поезда прибудут туда, куда успели доехать,
@@ -170,9 +177,31 @@ namespace TrainManager.Core
 
             Network.SetupStartingNetwork();
             Trains.CreateTrain(database.startTrain, database.startCity);
-            Wallet.Add(Currency.Coins, database.startCoins, "старт игры");
+            Wallet.Add(Currency.Coins, StartCoins, "старт игры");
+            State.startCapitalVersion = StartCapitalVersion;
             Wallet.Add(Currency.Dollars, database.startDollars, "старт игры");
             Debug.Log("[Game] Новая игра");
+        }
+
+        /// <summary>
+        /// Стартовый капитал (плейтест 08.12: 10 000). Если база ещё не обновлена сборщиком сцены (balanceVersion 0,
+        /// в ассете осталось старое 500) — всё равно 10 000.
+        /// </summary>
+        private long StartCoins => database.balanceVersion < 1 ? Math.Max(database.startCoins, 10000) : database.startCoins;
+
+        private const int StartCapitalVersion = 1;
+
+        /// <summary>
+        /// Старое сохранение (начато, когда на старте давали 500): один раз доводим монеты до стартового капитала.
+        /// Иначе 10 000 видно только после Tools → Delete Save / переустановки — на телефоне сохранение переживает обновление APK.
+        /// </summary>
+        private void GiveStartCapital()
+        {
+            if (State.startCapitalVersion >= StartCapitalVersion) return;
+            State.startCapitalVersion = StartCapitalVersion;
+            long missing = StartCoins - Wallet.Coins;
+            if (missing > 0) Wallet.Add(Currency.Coins, missing, "стартовый капитал 10 000 (обновление)");
+            Debug.Log($"[Game] Стартовый капитал для старого сохранения: +{Math.Max(0, missing)} монет");
         }
 
         /// <summary>Версия тестового набора. Увеличить — и набор выдадут ещё раз (и в старом сохранении).</summary>
@@ -341,6 +370,7 @@ namespace TrainManager.Core
             State.stations.RemoveAll(st => st == null);
             foreach (StationState st in State.stations)
                 if (st.boughtOfferSlots == null) st.boughtOfferSlots = new List<int>();
+                if (st.offerSlots == null) st.offerSlots = new List<OfferSlotState>();
 
             for (int i = State.wagons.Count - 1; i >= 0; i--)
             {

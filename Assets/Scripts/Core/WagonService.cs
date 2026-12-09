@@ -7,14 +7,28 @@ namespace TrainManager.Core
     /// <summary>Предложение купить вагон в город назначения.</summary>
     public struct WagonOffer
     {
-        /// <summary>Позиция в списке станции (0..N-1). Купленная позиция исчезает до обновления списка.</summary>
+        /// <summary>Позиция в списке станции (0..N-1). Купленная позиция через 20–60 с заполняется новым вагоном.</summary>
         public int slot;
+        /// <summary>Какой именно это вагон (позиция:поколение:номер покупки) — чтобы не купить уже сменившийся.</summary>
+        public string key;
         public WagonData type;
         public CityData origin;
         public CityData destination;
         public float distanceKm;
+        /// <summary>Город назначения на ветке поезда, которая проходит через станцию (дешевле).</summary>
+        public bool onLine;
+        /// <summary>Вагон за доллары (Ф-4): цена в priceDollars, доход выше обычного.</summary>
+        public bool forDollars;
+        /// <summary>Цена в монетах (0 у вагона за доллары).</summary>
         public long price;
+        public long priceDollars;
+        /// <summary>Доход в монетах (0 у вагона за доллары).</summary>
         public long income;
+        /// <summary>Доход в долларах (только у вагона за доллары).</summary>
+        public long incomeDollars;
+
+        /// <summary>Чистая прибыль, если довезти: доход минус цена — в монетах, у вагона за доллары — в долларах.</summary>
+        public long Profit => forDollars ? incomeDollars - priceDollars : income - price;
     }
 
     /// <summary>
@@ -24,8 +38,8 @@ namespace TrainManager.Core
     /// - прицепить/отцепить можно только у поезда, который стоит в этом городе;
     /// - лимит состава — maxWagons модели; лимит склада — stationBaseSlots + докупленные места;
     /// - на каждой остановке маршрута выгружаются ТОЛЬКО вагоны, назначенные в этот город;
-    /// - список вагонов на станции обновляется по реальному времени, купленная позиция исчезает до обновления.
-    /// Цены и доход — черновые формулы из GameDatabase (раздел Economy).
+    /// - на станции всегда есть вагоны: позиции списка сменяются по одной, купленная заполняется через 20–60 с (GetOffers).
+    /// Цены и доход — WagonPricing (по линии / вне линии, ±30 %, правило «в ноль»), числа в GameDatabase.
     /// </summary>
     public class WagonService
     {
@@ -49,6 +63,7 @@ namespace TrainManager.Core
             this.fuel = fuel;
 
             events.TrainReachedStop += OnTrainReachedStop;
+            events.TrainDeparted += OnTrainDeparted; // поезд уехал — список вагонов станции сразу пополняется
             events.RegionUnlocked += OnRegionUnlocked;
             events.LineBought += line => nearestCache.Clear(); // новая дорога — новые города, куда можно везти
         }
@@ -150,21 +165,21 @@ namespace TrainManager.Core
 
         // ================= Цены и предложения =================
 
+        /// <summary>Ветки поездов — чтобы понять, «по линии» вагон или нет. Выставляет GameRoot после создания.</summary>
+        public BranchService Branches { get; set; }
+
+        /// <summary>Норма цены вагона (без разброса и без «по линии / вне линии»): для продажи старых вагонов и тестов.</summary>
         public long GetPrice(WagonData type, CityData origin, CityData destination)
         {
             float km = Geo.DistanceKm(origin, destination);
-            float mult = type != null ? type.priceMultiplier : 1f;
-            return (long)Mathf.Round((db.wagonBasePrice + db.wagonPricePerKm * km) * mult);
+            return (long)Mathf.Round(WagonPricing.NormPrice(db, type, km));
         }
 
-        public long GetIncome(WagonData type, CityData origin, CityData destination)
-        {
-            float km = Geo.DistanceKm(origin, destination);
-            float mult = type != null ? type.incomeMultiplier : 1f;
-            return (long)Mathf.Round((db.deliveryBaseIncome + db.deliveryIncomePerKm * km) * mult);
-        }
+        /// <summary>Доход за доставку (не ниже границы «в ноль», см. WagonPricing).</summary>
+        public long GetIncome(WagonData type, CityData origin, CityData destination) =>
+            WagonPricing.Income(db, type, Geo.DistanceKm(origin, destination));
 
-        /// <summary>Номер текущего периода списка предложений (меняется раз в wagonOfferRefreshMinutes).</summary>
+        /// <summary>Номер периода бонуса станции (меняется раз в wagonOfferRefreshMinutes). Вагоны с 09.12 от него не зависят.</summary>
         public long CurrentOfferPeriod
         {
             get
@@ -174,22 +189,38 @@ namespace TrainManager.Core
             }
         }
 
-        /// <summary>Сколько секунд до обновления списка вагонов.</summary>
-        public float SecondsToOfferRefresh
+        /// <summary>
+        /// Через сколько секунд в списке станции что-то сменится: появится вагон на месте купленного
+        /// или позиция заменится новым предложением.
+        /// </summary>
+        public float SecondsToNextOffer(CityData city)
         {
-            get
+            if (city == null) return 0f;
+            long now = clock.NowUnixMs;
+            long best = long.MaxValue;
+            StationState st = FindStation(city.cityId);
+            for (int slot = 0; slot < db.wagonOfferCount; slot++)
             {
-                long periodMs = (long)Mathf.Max(1, db.wagonOfferRefreshMinutes) * 60L * 1000L;
-                long next = (CurrentOfferPeriod + 1) * periodMs;
-                return Mathf.Max(0f, (next - clock.NowUnixMs) / 1000f);
+                SlotTiming(city.cityId, slot, now, out long gen, out long genEndMs);
+                best = System.Math.Min(best, genEndMs - now);
+                OfferSlotState s = FindSlot(st, slot);
+                if (s != null && s.gen == gen)
+                {
+                    long ready = RespawnAt(city.cityId, slot, s);
+                    if (ready > now) best = System.Math.Min(best, ready - now);
+                }
             }
+            return best == long.MaxValue ? 0f : Mathf.Max(0f, best / 1000f);
         }
 
         /// <summary>
-        /// Список вагонов на станции. Города назначения случайно выбираются из ближайших (wagonOfferPool),
-        /// но случайность «зерновая»: для одного города и одного периода список всегда одинаковый,
-        /// поэтому его не нужно сохранять, а после перезапуска он не меняется.
-        /// Уже купленные позиции в список не попадают.
+        /// Список вагонов станции (пакет 3, решение Артема 08.12). На станции всегда есть вагоны:
+        /// - у каждой позиции своё время жизни (wagonOfferLifeMinutesMin..Max), позиции сменяются по одной, а не разом;
+        /// - купленная позиция через 20–60 с заполняется новым вагоном; после отправления поезда — сразу;
+        /// - вагоны «по линии» (назначение на ветке, которая проходит через станцию) дешевле, «вне линии» — дороже,
+        ///   цена ±30 %; с некоторым шансом — вагон за доллары.
+        /// Случайность «зерновая»: город + позиция + поколение + номер покупки дают всегда один и тот же вагон,
+        /// поэтому список не нужно сохранять и он не меняется после перезапуска. Склад станции не трогается.
         /// </summary>
         public List<WagonOffer> GetOffers(CityData city)
         {
@@ -197,31 +228,160 @@ namespace TrainManager.Core
             WagonData type = db.DefaultCargoWagon;
             if (city == null || type == null || !network.IsCityAccessible(city)) return result;
 
-            List<CityData> pool = GetNearestCities(city);
-            if (pool.Count == 0) return result;
+            List<CityData> nearest = GetNearestCities(city);
+            List<CityData> onLine = GetOnLineCities(city);
+            var offLine = new List<CityData>();
+            foreach (CityData c in nearest)
+                if (!onLine.Contains(c)) offLine.Add(c);
+            if (onLine.Count == 0 && offLine.Count == 0) return result;
 
-            long period = CurrentOfferPeriod;
-            var random = new System.Random(Seed(city.cityId, period));
-            List<int> bought = GetBoughtSlots(city.cityId, period);
-
+            long now = clock.NowUnixMs;
+            StationState st = FindStation(city.cityId);
             for (int slot = 0; slot < db.wagonOfferCount; slot++)
             {
-                // Выбор делается для каждой позиции всегда, даже купленной, чтобы остальные позиции не «съезжали».
-                CityData dest = pool[random.Next(pool.Count)];
-                if (bought != null && bought.Contains(slot)) continue;
-
-                result.Add(new WagonOffer
+                SlotTiming(city.cityId, slot, now, out long gen, out _);
+                int variant = 0;
+                OfferSlotState s = FindSlot(st, slot);
+                if (s != null && s.gen == gen)
                 {
-                    slot = slot,
-                    type = type,
-                    origin = city,
-                    destination = dest,
-                    distanceKm = Geo.DistanceKm(city, dest),
-                    price = GetPrice(type, city, dest),
-                    income = GetIncome(type, city, dest)
-                });
+                    if (RespawnAt(city.cityId, slot, s) > now) continue; // купили — новый вагон ещё не подъехал
+                    variant = s.taken;
+                }
+                result.Add(MakeOffer(city, type, slot, gen, variant, onLine, offLine));
             }
             return result;
+        }
+
+        private WagonOffer MakeOffer(CityData city, WagonData type, int slot, long gen, int variant,
+            List<CityData> onLine, List<CityData> offLine)
+        {
+            var random = new System.Random(Seed(city.cityId + "#" + slot + "#" + variant, gen));
+            // Все броски делаются всегда в одном порядке — так вагон позиции не «прыгает» от изменения пулов
+            double dollarRoll = random.NextDouble();
+            double lineRoll = random.NextDouble();
+            double pick = random.NextDouble();
+            float spread = (float)(random.NextDouble() * 2.0 - 1.0);
+
+            bool wantOnLine = slot < db.wagonOnLineGuaranteed || lineRoll < db.wagonOnLineShare;
+            bool isOnLine = onLine.Count > 0 && (wantOnLine || offLine.Count == 0);
+            List<CityData> pool = isOnLine ? onLine : offLine;
+            CityData dest = pool[Mathf.Min(pool.Count - 1, (int)(pick * pool.Count))];
+            float km = Geo.DistanceKm(city, dest);
+            bool forDollars = dollarRoll < WagonPricing.DollarChance(db);
+
+            return new WagonOffer
+            {
+                slot = slot,
+                key = $"{slot}:{gen}:{variant}",
+                type = type,
+                origin = city,
+                destination = dest,
+                distanceKm = km,
+                onLine = isOnLine,
+                forDollars = forDollars,
+                price = forDollars ? 0 : WagonPricing.Price(db, type, km, isOnLine, spread),
+                priceDollars = forDollars ? WagonPricing.DollarPrice(db, type, km) : 0,
+                income = forDollars ? 0 : WagonPricing.Income(db, type, km),
+                incomeDollars = forDollars ? WagonPricing.DollarIncome(db, type, km) : 0
+            };
+        }
+
+        /// <summary>
+        /// Города «по линии» для станции: все города веток, которые проходят через неё (кроме неё самой)
+        /// и куда можно довезти вагон.
+        /// </summary>
+        private List<CityData> GetOnLineCities(CityData city)
+        {
+            var result = new List<CityData>();
+            if (Branches == null) return result;
+            foreach (TrainInstance train in state.trains)
+            {
+                if (train == null || train.inDepot || !Branches.Contains(train, city.cityId)) continue;
+                foreach (string id in Branches.GetBranch(train))
+                {
+                    if (id == city.cityId) continue;
+                    CityData c = db.GetCity(id);
+                    if (c != null && !result.Contains(c) && network.IsCityAccessible(c)) result.Add(c);
+                }
+            }
+            result.Sort((a, b) => string.CompareOrdinal(a.cityId, b.cityId)); // порядок не зависит от порядка поездов
+            return result;
+        }
+
+        /// <summary>Поколение позиции и когда оно кончится. У каждой позиции свой срок жизни и сдвиг.</summary>
+        private void SlotTiming(string cityId, int slot, long now, out long gen, out long genEndMs)
+        {
+            var r = new System.Random(Seed(cityId + "@" + slot, 0));
+            float minMin = Mathf.Max(1, db.wagonOfferLifeMinutesMin);
+            float maxMin = Mathf.Max(minMin, db.wagonOfferLifeMinutesMax);
+            long lifeMs = (long)(Mathf.Lerp(minMin, maxMin, (float)r.NextDouble()) * 60000f);
+            long phase = (long)(r.NextDouble() * lifeMs);
+            gen = (now + phase) / lifeMs;
+            genEndMs = (gen + 1) * lifeMs - phase;
+        }
+
+        /// <summary>Когда на месте купленного вагона появится новый (Unix мс).</summary>
+        private long RespawnAt(string cityId, int slot, OfferSlotState s)
+        {
+            if (s.boughtAtUnixMs <= 0) return 0;
+            var r = new System.Random(Seed(cityId + "$" + slot + "$" + s.taken, s.gen));
+            int min = Mathf.Max(0, db.wagonRespawnSecondsMin);
+            int max = Mathf.Max(min, db.wagonRespawnSecondsMax);
+            return s.boughtAtUnixMs + r.Next(min, max + 1) * 1000L;
+        }
+
+        private StationState FindStation(string cityId)
+        {
+            foreach (StationState st in state.stations)
+                if (st != null && st.cityId == cityId) return st;
+            return null;
+        }
+
+        private static OfferSlotState FindSlot(StationState st, int slot)
+        {
+            if (st == null || st.offerSlots == null) return null;
+            foreach (OfferSlotState s in st.offerSlots)
+                if (s != null && s.slot == slot) return s;
+            return null;
+        }
+
+        /// <summary>Предложение ещё в списке (его не купили и позиция не сменилась)?</summary>
+        private bool IsOfferCurrent(WagonOffer offer)
+        {
+            foreach (WagonOffer o in GetOffers(offer.origin))
+                if (o.key == offer.key) return true;
+            return false;
+        }
+
+        private void MarkBought(string cityId, WagonOffer offer)
+        {
+            StationState st = state.GetOrCreateStation(cityId);
+            if (st.offerSlots == null) st.offerSlots = new List<OfferSlotState>();
+            SlotTiming(cityId, offer.slot, clock.NowUnixMs, out long gen, out _);
+            OfferSlotState s = FindSlot(st, offer.slot);
+            if (s == null)
+            {
+                s = new OfferSlotState { slot = offer.slot };
+                st.offerSlots.Add(s);
+            }
+            if (s.gen != gen)
+            {
+                s.gen = gen;
+                s.taken = 0;
+            }
+            s.taken++;
+            s.boughtAtUnixMs = clock.NowUnixMs;
+        }
+
+        /// <summary>Поезд уехал со станции — купленные позиции заполняются сразу, без ожидания.</summary>
+        private void OnTrainDeparted(TrainInstance train, TripState trip)
+        {
+            if (trip == null || trip.stopIds == null || trip.stopIds.Count == 0) return;
+            StationState st = FindStation(trip.stopIds[0]);
+            if (st == null || st.offerSlots == null) return;
+            foreach (OfferSlotState s in st.offerSlots)
+                if (s != null) s.boughtAtUnixMs = 0;
+            events.RaiseStationChanged(db.GetCity(trip.stopIds[0]));
         }
 
         private readonly Dictionary<CityData, List<CityData>> nearestCache = new Dictionary<CityData, List<CityData>>();
@@ -259,29 +419,6 @@ namespace TrainManager.Core
 
             nearestCache[city] = pool;
             return pool;
-        }
-
-        private List<int> GetBoughtSlots(string cityId, long period)
-        {
-            foreach (StationState st in state.stations)
-            {
-                if (st != null && st.cityId == cityId)
-                    return st.offerPeriod == period ? st.boughtOfferSlots : null;
-            }
-            return null;
-        }
-
-        private void MarkBought(string cityId, int slot)
-        {
-            StationState st = state.GetOrCreateStation(cityId);
-            long period = CurrentOfferPeriod;
-            if (st.offerPeriod != period)
-            {
-                st.offerPeriod = period;
-                st.boughtOfferSlots.Clear();
-            }
-            if (!st.boughtOfferSlots.Contains(slot))
-                st.boughtOfferSlots.Add(slot);
         }
 
         /// <summary>Стабильное зерно из ID города и номера периода (string.GetHashCode не стабилен между запусками).</summary>
@@ -348,10 +485,9 @@ namespace TrainManager.Core
                 reason = "предложение не настроено";
                 return false;
             }
-            List<int> bought = GetBoughtSlots(offer.origin.cityId, CurrentOfferPeriod);
-            if (bought != null && bought.Contains(offer.slot))
+            if (!IsOfferCurrent(offer))
             {
-                reason = "этот вагон уже куплен";
+                reason = "этот вагон уже куплен или сменился";
                 return false;
             }
             if (offer.origin == offer.destination)
@@ -359,9 +495,9 @@ namespace TrainManager.Core
                 reason = "город назначения совпадает с городом покупки";
                 return false;
             }
-            if (!wallet.CanAfford(Currency.Coins, offer.price))
+            if (offer.forDollars ? !wallet.CanAfford(Currency.Dollars, offer.priceDollars) : !wallet.CanAfford(Currency.Coins, offer.price))
             {
-                reason = $"не хватает монет ({offer.price})";
+                reason = offer.forDollars ? $"не хватает долларов ({offer.priceDollars})" : $"не хватает монет ({offer.price})";
                 return false;
             }
             if (!HasTrainSpace(trainHere, offer.origin.cityId) && !HasStationSpace(offer.origin.cityId))
@@ -383,8 +519,10 @@ namespace TrainManager.Core
                 Debug.LogWarning($"[Wagon] Покупка невозможна: {reason}");
                 return null;
             }
-            if (!wallet.TrySpend(Currency.Coins, offer.price, $"вагон → {offer.destination.Name}"))
-                return null;
+            bool paid = offer.forDollars
+                ? wallet.TrySpend(Currency.Dollars, offer.priceDollars, $"вагон за $ → {offer.destination.Name}")
+                : wallet.TrySpend(Currency.Coins, offer.price, $"вагон → {offer.destination.Name}");
+            if (!paid) return null;
 
             var wagon = new WagonInstance
             {
@@ -393,10 +531,12 @@ namespace TrainManager.Core
                 destinationCityId = offer.destination.cityId,
                 originCityId = offer.origin.cityId,
                 incomeCoins = offer.income,
-                paidCoins = offer.price
+                paidCoins = offer.price,
+                paidDollars = offer.priceDollars,
+                incomeDollars = offer.incomeDollars
             };
             state.wagons.Add(wagon);
-            MarkBought(offer.origin.cityId, offer.slot);
+            MarkBought(offer.origin.cityId, offer);
 
             if (HasTrainSpace(trainHere, offer.origin.cityId))
                 PutOnTrain(wagon, trainHere);
@@ -547,6 +687,9 @@ namespace TrainManager.Core
         public long GetSellPrice(WagonInstance wagon)
         {
             if (wagon == null) return 0;
+            // Вагон за доллары продаётся за монеты: доллары × курс-ориентир из базы × доля продажи
+            if (wagon.paidDollars > 0)
+                return (long)Mathf.Floor(wagon.paidDollars * WagonPricing.AverageRate(db) * db.wagonSellShare);
             long paid = wagon.paidCoins;
             if (paid <= 0)
             {
@@ -613,8 +756,11 @@ namespace TrainManager.Core
 
                 train.wagonIds.RemoveAt(i);
                 state.wagons.Remove(wagon);
-                wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.Name}");
-                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.Name}, +{wagon.incomeCoins} монет");
+                if (wagon.incomeDollars > 0)
+                    wallet.Add(Currency.Dollars, wagon.incomeDollars, $"доставка вагона за $ в {city.Name}");
+                if (wagon.incomeCoins > 0)
+                    wallet.Add(Currency.Coins, wagon.incomeCoins, $"доставка в {city.Name}");
+                Debug.Log($"[Wagon] Вагон {wagon.instanceId} выгружен в {city.Name}, +{wagon.incomeCoins} монет, +{wagon.incomeDollars} $");
                 events.RaiseWagonDelivered(wagon, city, wagon.incomeCoins);
             }
         }

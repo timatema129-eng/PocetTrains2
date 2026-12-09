@@ -557,7 +557,8 @@ namespace TrainManager.UI
         private void BuildTrainFromArt(TrainInstance train, TrainData model)
         {
             float locoWidth = SpriteWidth(model.sprite, LocoHeight);
-            SpritePart("Loco", model.sprite, 0f, locoWidth, LocoHeight);
+            Image loco = SpritePart("Loco", model.sprite, 0f, locoWidth, LocoHeight);
+            loco.color = root.Branches.GetBodyTint(train); // свой цвет у каждого поезда (Ф-1)
 
             // Дым — у дизеля из крыши ближе к хвосту; электропоезд не дымит
             smokes = !model.isElectric;
@@ -592,7 +593,7 @@ namespace TrainManager.UI
         private static float SpriteWidth(Sprite sprite, float height) => height * sprite.rect.width / sprite.rect.height;
 
         /// <summary>Картинка поезда/вагона, отражённая по горизонтали, занимает [x, x + width].</summary>
-        private void SpritePart(string name, Sprite sprite, float x, float width, float height)
+        private Image SpritePart(string name, Sprite sprite, float x, float width, float height)
         {
             Image img = MakeImage(name, trainRoot, Color.white);
             img.sprite = sprite;
@@ -604,6 +605,7 @@ namespace TrainManager.UI
             r.anchoredPosition = new Vector2(x, -4f);
             r.sizeDelta = new Vector2(width, height);
             trainParts.Add(img);
+            return img;
         }
 
         private void AddWheels(float x, float width)

@@ -37,6 +37,8 @@ namespace TrainManager.UI
         public ListRow rowTemplate;
         [Tooltip("Окно метро (для крупных городов)")]
         public MetroWindow metroWindow;
+        [Tooltip("Окно поезда: ТО, ремонт, служебные вагоны, цвета (пакет 4)")]
+        public TrainWindow trainWindow;
         [Tooltip("Окно-сообщение (подарок станции)")]
         public AdPrompt prompt;
 
@@ -140,7 +142,7 @@ namespace TrainManager.UI
             {
                 string id = d.instanceId;
                 TrainData model = root.Trains.GetModel(d);
-                ListRow row = AddRow("  " + Loc.T("common.quoted", root.Trains.GetDisplayName(d)) + " " + id + " · " +
+                ListRow row = AddRow("  " + Loc.T("common.quoted", root.Trains.GetDisplayName(d)) + " · " +
                                      TrainStats.Describe(d, model),
                     Loc.T("depot.place", price), () =>
                     {
@@ -195,8 +197,8 @@ namespace TrainManager.UI
             if (train != null) sb.Append(Mathf.FloorToInt(train.condition)).Append(':').Append(train.breakdown).Append(':').Append(root.Parts.Scrap).Append('|');
             foreach (WagonInstance w in root.Wagons.GetStationWagons(City.cityId)) sb.Append(w.instanceId).Append(',');
             sb.Append('|').Append(root.Wagons.GetStationCapacity(City.cityId));
-            sb.Append('|').Append(root.Wagons.CurrentOfferPeriod);
-            foreach (WagonOffer o in root.Wagons.GetOffers(City)) sb.Append(o.slot).Append(',');
+            sb.Append('|').Append(root.Wagons.CurrentOfferPeriod); // бонус станции
+            foreach (WagonOffer o in root.Wagons.GetOffers(City)) sb.Append(o.key).Append(',');
             sb.Append('|').Append(TrainsHere().Count);
             sb.Append('|').Append(root.Wallet.Coins); // доступность служебных вагонов зависит от денег
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId)) sb.Append('|').Append(q.questId).Append(':').Append(q.progress);
@@ -238,7 +240,12 @@ namespace TrainManager.UI
             }
 
             // ---- Метро (только крупные города) ----
-            if (root.Metro.CanHaveMetro(City))
+            if (root.Metro.IsMetroCity(City) && !root.Metro.CanHaveMetro(City))
+            {
+                // Пакет 5, Ф-10: метро в этом городе будет позже — замок и подсказка
+                AddRow("<b>" + Loc.T("station.metro_button") + "</b> · <color=#a0a0a0>" + root.Metro.LockHint(City) + "</color>");
+            }
+            else if (root.Metro.CanHaveMetro(City))
             {
                 MetroState metro = root.Metro.Get(City);
                 CityData metroCity = City;
@@ -252,8 +259,10 @@ namespace TrainManager.UI
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId))
             {
                 int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
-                AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " +
-                       Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q)));
+                string when = QuestService.HasDeadline(q)
+                    ? Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}", root.Quests.DescribeReward(q))
+                    : Loc.T("quests.no_deadline", root.Quests.DescribeReward(q));
+                AddRow("<color=#ffd24a><b>" + Loc.T("station.quest") + "</b></color> " + root.Quests.Describe(q) + "\n  " + when);
             }
 
             // ---- Бокс в этом городе: привези вагоны, чтобы забрать ----
@@ -279,39 +288,17 @@ namespace TrainManager.UI
                 }
             }
 
-            // ---- Состояние поезда ----
+            // ---- Поезд: состояние, ТО, ремонт, служебные вагоны и цвета — в окне поезда (пакет 4) ----
             if (train != null)
             {
-                ListRow cond = AddRow(Loc.T("station.condition", train.condition, MaintenanceService.Describe(train.breakdown),
-                                          root.Maintenance.GetBreakdownChance(train) * 100f),
-                    Loc.T("common.service_price", root.Maintenance.GetMaintenancePrice(train)), () => root.Maintenance.TryMaintain(TrainHere()));
-                cond.action = "maintain";
-                if (train.breakdown != BreakdownState.None)
-                {
-                    string hint = train.breakdown == BreakdownState.Light
-                        ? "  " + Loc.T("station.light_hint")
-                        : "  " + Loc.T("station.broken_hint");
-                    ListRow repair = AddRow(hint, Loc.T("station.repair", root.Maintenance.GetRepairCoins(train)),
-                        () => root.Maintenance.TryRepair(TrainHere(), false));
-                    repair.action = "repair";
-                    repair.SetSecond(Loc.T("station.repair_scrap", root.Maintenance.GetRepairScrap(train)),
-                        () => root.Maintenance.TryRepair(TrainHere(), true));
-                }
+                string state = Loc.T("station.condition", train.condition, MaintenanceService.Describe(train.breakdown),
+                    root.Maintenance.GetBreakdownChance(train) * 100f);
+                if (train.breakdown != BreakdownState.None) state = "<color=#ff8060>" + state + "</color>";
+                AddRow(state, Loc.T("station.train_window"), () => { if (trainWindow != null) trainWindow.Open(TrainHere()); });
             }
 
             // ---- Депо: снять поезд, поставить из депо сюда, заменить ----
             AddDepotRows(train);
-
-            // ---- Служебные вагоны ----
-            if (train != null)
-            {
-                TrainData model = root.Trains.GetModel(train);
-                AddRow(Loc.T("station.service_header",
-                    root.Fuel.CountWagons(train, WagonKind.Fuel), model != null ? model.maxFuelWagons : 0,
-                    root.Fuel.CountWagons(train, WagonKind.Engine), model != null ? model.maxExtraEngines : 0));
-                AddServiceRow(WagonKind.Fuel, train, model != null ? Loc.T("station.fuel_wagon_effect", model.fuelPerFuelWagon) : "");
-                AddServiceRow(WagonKind.Engine, train, model != null ? Loc.T("station.engine_effect", model.wagonsPerExtraEngine) : "");
-            }
 
             // ---- Склад станции ----
             AddRow(Loc.T("station.storage", root.Wagons.GetStationUsedSlots(City.cityId), root.Wagons.GetStationCapacity(City.cityId)));
@@ -356,8 +343,16 @@ namespace TrainManager.UI
             foreach (WagonOffer offer in offers)
             {
                 WagonOffer captured = offer;
-                AddRow("  " + Loc.T("station.offer", offer.destination.Name, offer.distanceKm, offer.income),
-                    Loc.T("common.buy_price", offer.price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
+                string badge = offer.forDollars
+                    ? "<color=#7ee07e>" + Loc.T("offer.dollar") + "</color>"
+                    : offer.onLine
+                        ? "<color=#8fd0ff>" + Loc.T("offer.on_line") + "</color>"
+                        : "<color=#c0a080>" + Loc.T("offer.off_line") + "</color>";
+                string price = offer.forDollars ? offer.priceDollars + " $" : offer.price.ToString();
+                string income = offer.forDollars ? offer.incomeDollars + " $" : offer.income.ToString();
+                string profit = offer.forDollars ? offer.Profit + " $" : offer.Profit.ToString();
+                AddRow("  " + badge + " " + Loc.T("station.offer2", offer.destination.Name, offer.distanceKm, income, profit),
+                    Loc.T("common.buy_price", price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
             }
 
             RefreshLive();
@@ -398,8 +393,8 @@ namespace TrainManager.UI
 
             if (offersHeader != null)
             {
-                int s = Mathf.CeilToInt(root.Wagons.SecondsToOfferRefresh);
-                offersHeader.Set(Loc.T("station.offers") + "  " + Loc.T("station.offers_refresh", $"{s / 60}:{s % 60:00}"));
+                int s = Mathf.CeilToInt(root.Wagons.SecondsToNextOffer(City));
+                offersHeader.Set(Loc.T("station.offers") + "  " + Loc.T("station.offers_next", $"{s / 60}:{s % 60:00}"));
             }
 
             // Доступность кнопок «Купить» и «Прицепить»

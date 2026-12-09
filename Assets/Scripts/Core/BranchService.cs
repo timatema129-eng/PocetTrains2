@@ -72,6 +72,24 @@ namespace TrainManager.Core
         /// <summary>Цвет как «#RRGGBB» для текстов (TMP).</summary>
         public string GetColorHex(TrainInstance train) => "#" + ColorUtility.ToHtmlStringRGB(GetColor(train));
 
+        /// <summary>
+        /// Цвет корпуса поезда (Ф-1): свой, если задан (bodyColorIndex), иначе цвет ветки.
+        /// Поэтому стартовые поезда сразу разных цветов — у их веток разные цвета.
+        /// </summary>
+        public Color GetBodyColor(TrainInstance train)
+        {
+            if (train == null) return Color.white;
+            IReadOnlyList<Color> palette = LinePalette.Colors;
+            int index = train.bodyColorIndex;
+            return index >= 0 && index < palette.Count ? palette[index] : GetColor(train);
+        }
+
+        /// <summary>
+        /// Оттенок для картинки поезда: Image.color умножается на цвета спрайта, поэтому цвет высветлен,
+        /// чтобы поезд не стал тёмным. Временно, пока у арта нет отдельной окрашиваемой части (body_paint).
+        /// </summary>
+        public Color GetBodyTint(TrainInstance train) => Color.Lerp(GetBodyColor(train), Color.white, 0.35f);
+
         public bool Contains(TrainInstance train, string cityId) =>
             !string.IsNullOrEmpty(cityId) && GetBranch(train).Contains(cityId);
 
@@ -271,6 +289,22 @@ namespace TrainManager.Core
                     break;
                 }
             }
+            events.RaiseBranchChanged(train);
+        }
+
+        /// <summary>Сколько цветов корпуса можно выбрать (первые цвета палитры — самые яркие и разные).</summary>
+        public const int BodyColorChoices = 12;
+
+        /// <summary>
+        /// Цвет корпуса по кругу: «как у ветки» → 12 ярких цветов → «как у ветки» (окно поезда, пакет 4).
+        /// Повторы разрешены: это просто внешний вид.
+        /// </summary>
+        public void CycleBodyColor(TrainInstance train)
+        {
+            if (train == null) return;
+            int next = train.bodyColorIndex + 1;
+            train.bodyColorIndex = next >= BodyColorChoices ? -1 : next;
+            dirty = true;
             events.RaiseBranchChanged(train);
         }
 

@@ -50,4 +50,4 @@ jobs:
         with:
           name: TrainManager-apk
           path: Build/Android/TrainManager.apk
-          retention-days: 14
+          retention-days: 5

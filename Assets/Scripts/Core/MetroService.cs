@@ -21,13 +21,16 @@ namespace TrainManager.Core
         private readonly IGameClock clock;
         private readonly WalletService wallet;
         private readonly GameEvents events;
+        private readonly NetworkService network;
 
         private const long HourMs = 3600L * 1000L;
         /// <summary>Пауза дольше этого считается офлайном (игра свёрнута или закрыта).</summary>
         private const long OfflineGapMs = 10L * 1000L;
 
-        public MetroService(GameState state, GameDatabase db, IGameClock clock, WalletService wallet, GameEvents events)
+        public MetroService(GameState state, GameDatabase db, IGameClock clock, WalletService wallet, GameEvents events,
+            NetworkService network)
         {
+            this.network = network;
             this.state = state;
             this.db = db;
             this.clock = clock;
@@ -70,7 +73,59 @@ namespace TrainManager.Core
 
         // ================= Метро города =================
 
-        public bool CanHaveMetro(CityData city) => db.GetMetroTier(city) != null;
+        /// <summary>Город из списка метро (крупный город), независимо от того, открыто ли там метро.</summary>
+        public bool IsMetroCity(CityData city) => db.GetMetroTier(city) != null;
+
+        /// <summary>
+        /// Можно ли сейчас строить/развивать метро в городе (пакет 5, Ф-10).
+        /// Метро открывается не сразу: механика metro приходит с главой «Россия и Азия», первое метро — в Москве
+        /// (metroFirstCityId), остальные города списка — когда открыто metroOtherCitiesChapters глав (следующая
+        /// глава после «Россия и Азия» = ветка развилки). Уже построенное метро (старые сохранения) работает всегда.
+        /// </summary>
+        public bool CanHaveMetro(CityData city) => IsMetroCity(city) && (Get(city) != null || IsUnlocked(city));
+
+        public bool IsUnlocked(CityData city)
+        {
+            if (!IsMetroCity(city)) return false;
+            if (network == null) return true;
+            // Механику metro не даёт ни одна глава (старая база) — не запираем навсегда
+            if (MetroStep() != null && !network.HasFeature(ContinentFeatures.Metro)) return false;
+            if (city.cityId == db.metroFirstCityId) return true;
+            return OpenedChapters() >= db.metroOtherCitiesChapters;
+        }
+
+        /// <summary>Глава, которая открывает механику metro (по умолчанию «Россия и Азия»).</summary>
+        private ContinentStep MetroStep()
+        {
+            if (db.continentOrder == null) return null;
+            foreach (ContinentStep step in db.continentOrder)
+                if (step != null && step.unlocksFeatures != null && step.unlocksFeatures.Contains(ContinentFeatures.Metro))
+                    return step;
+            return null;
+        }
+
+        /// <summary>Сколько глав (материков из очереди Continents) уже открыто.</summary>
+        public int OpenedChapters()
+        {
+            int n = 0;
+            if (db.continentOrder == null) return 0;
+            foreach (ContinentStep step in db.continentOrder)
+                if (step != null && state.unlockedRegionIds.Contains(step.regionId)) n++;
+            return n;
+        }
+
+        /// <summary>Подсказка для закрытого метро: когда оно откроется.</summary>
+        public string LockHint(CityData city)
+        {
+            ContinentStep metroStep = MetroStep();
+            string chapter = metroStep != null ? metroStep.ChapterName : "—";
+            CityData first = db.GetCity(db.metroFirstCityId);
+            if (city != null && city.cityId == db.metroFirstCityId)
+                return TrainManager.Localization.Loc.T("metro.lock_first", chapter);
+            if (network != null && metroStep != null && !network.HasFeature(ContinentFeatures.Metro))
+                return TrainManager.Localization.Loc.T("metro.lock_feature", first != null ? first.Name : "—", chapter);
+            return TrainManager.Localization.Loc.T("metro.lock_chapters", db.metroOtherCitiesChapters);
+        }
 
         public MetroState Get(CityData city)
         {
@@ -92,7 +147,8 @@ namespace TrainManager.Core
 
         public bool CanBuild(CityData city, out string reason)
         {
-            if (!CanHaveMetro(city)) { reason = "метро только в крупных городах"; return false; }
+            if (!IsMetroCity(city)) { reason = "метро только в крупных городах"; return false; }
+            if (!CanHaveMetro(city)) { reason = LockHint(city); return false; }
             if (Get(city) != null) { reason = "метро уже есть"; return false; }
             if (!wallet.CanAfford(Currency.Coins, db.metroBuildCoins)) { reason = $"нужно {db.metroBuildCoins} монет"; return false; }
             reason = null;

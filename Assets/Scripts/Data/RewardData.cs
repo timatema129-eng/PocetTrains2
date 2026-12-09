@@ -32,15 +32,30 @@ namespace TrainManager.Data
         TakeFrom
     }
 
+    /// <summary>
+    /// Вкладка задания в окне «Задания» (пакет 5, Ф-5). Timed = 0, чтобы старые шаблоны в базе остались ивентами.
+    /// </summary>
+    public enum QuestCategory
+    {
+        /// <summary>Ивент: с таймером, исчезает по сроку.</summary>
+        Timed = 0,
+        /// <summary>Побочное: без срока, висит, пока не выполнено.</summary>
+        Side = 1,
+        /// <summary>Сюжетное (задел: главы и персонажи).</summary>
+        Story = 2
+    }
+
     /// <summary>Шаблон задания-события. Список — GameDatabase.questTemplates.</summary>
     [Serializable]
     public class QuestTemplate
     {
         public string templateId;
         public QuestKind kind;
+        [UnityEngine.Tooltip("Вкладка: Timed — ивент с таймером, Side — побочное без срока, Story — сюжет")]
+        public QuestCategory category = QuestCategory.Timed;
         [UnityEngine.Min(1)] public int minWagons = 2;
         [UnityEngine.Min(1)] public int maxWagons = 4;
-        [UnityEngine.Tooltip("Сколько реальных минут даётся на задание")]
+        [UnityEngine.Tooltip("Сколько реальных минут даётся на задание (только для Timed; у Side срока нет)")]
         [UnityEngine.Min(1)] public int durationMinutes = 120;
         public RewardData reward = new RewardData();
     }
@@ -53,7 +68,14 @@ namespace TrainManager.Data
         WagonsDelivered,  // доставлено вагонов
         TrainsAssembled,  // собрано поездов
         DistanceKm,       // проехано км (всеми поездами)
-        QuestsCompleted   // выполнено заданий
+        QuestsCompleted,  // выполнено заданий
+        // ---- Пакет 6 ----
+        CoinsEarned,      // заработано монет доставкой
+        WagonsBought,     // куплено вагонов
+        MetrosBuilt,      // построено метро
+        TrainsOwned,      // поездов у игрока сейчас
+        ChaptersOpened,   // открыто глав (материков из очереди)
+        DialoguesSeen     // разговоров с персонажами
     }
 
     [Serializable]

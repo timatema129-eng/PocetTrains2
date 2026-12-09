@@ -22,6 +22,8 @@ namespace TrainManager.UI
         public TrainSelection selection;
         public MapNavigator navigator;
         public StationWindow stationWindow;
+        [Tooltip("Окно поезда (пакет 4): «Поезд» в строке открывает его")]
+        public TrainWindow trainWindow;
         public Button toggleButton;
         public RectTransform listContainer;
         public ListRow rowTemplate;
@@ -95,7 +97,7 @@ namespace TrainManager.UI
                 string id = train.instanceId;
                 ListRow row = Instantiate(rowTemplate, listContainer);
                 row.gameObject.SetActive(true);
-                row.Set(Describe(train), Loc.T("common.show"), () => Show(id));
+                row.Set(Describe(train), Loc.T(trainWindow != null ? "trains.open_train" : "common.show"), () => Show(id));
                 if (train.IsMoving)
                 {
                     // Мгновенно доехать за доллары (1 $ за минуту пути)
@@ -129,6 +131,11 @@ namespace TrainManager.UI
             if (navigator != null && from != null)
                 navigator.CenterOn(to != null ? Vector2.Lerp(from.mapPosition, to.mapPosition, t) : from.mapPosition);
 
+            if (trainWindow != null)
+            {
+                trainWindow.Open(train); // окно поезда; из него — на станцию
+                return;
+            }
             if (!train.IsMoving && train.state != TrainState.Stranded && from != null && stationWindow != null)
                 stationWindow.Open(from);
 
@@ -141,7 +148,7 @@ namespace TrainManager.UI
         private string Describe(TrainInstance train)
         {
             string name = $"<color={root.Branches.GetColorHex(train)}>■</color> " +
-                          Loc.T("common.quoted", root.Trains.GetDisplayName(train)) + " " + train.instanceId;
+                          Loc.T("common.quoted", root.Trains.GetDisplayName(train));
             string where;
             if (train.state == TrainState.Stranded)
             {

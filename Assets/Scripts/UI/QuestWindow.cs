@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrainManager.Core;
@@ -10,9 +11,11 @@ using TrainManager.Localization;
 namespace TrainManager.UI
 {
     /// <summary>
-    /// Окно «Задания»: активные задания-события (с таймером и наградой), боксы в городах,
-    /// работа в регионах (кампания → легендарный поезд, маглев-боксы) и достижения с прогрессом.
-    /// «Показать» наводит карту на город задания и открывает окно станции.
+    /// Окно «Задания» с тремя вкладками (пакет 5, Ф-5):
+    /// - Сюжет: глава сейчас и следующая, метро, кампании регионов (→ легендарный поезд), разговоры персонажей (перечитать);
+    /// - Побочные: задания без срока, маглев-боксы регионов (достижения — UI/AchievementWindow);
+    /// - Ивенты: задания с таймером и боксы в городах.
+    /// На вкладках — счётчики. «Показать» наводит карту на город задания и открывает окно станции.
     /// </summary>
     public class QuestWindow : MonoBehaviour
     {
@@ -22,6 +25,15 @@ namespace TrainManager.UI
         public ListRow rowTemplate;
         public MapNavigator navigator;
         public StationWindow stationWindow;
+        [Tooltip("Кнопки вкладок: Сюжет, Побочные, Ивенты")]
+        public Button[] tabButtons;
+        public TMP_Text[] tabLabels;
+
+        public const int TabStory = 0, TabSide = 1, TabTimed = 2;
+        private static readonly string[] TabKeys = { "quests.tab_story", "quests.tab_side", "quests.tab_timed" };
+        private static readonly Color TabOn = new Color(1f, 0.82f, 0.25f);
+        private static readonly Color TabOff = new Color(0.75f, 0.78f, 0.85f);
+        private int tab = TabTimed;
 
         private readonly List<ListRow> rows = new List<ListRow>();
         private readonly List<QuestInstance> rowQuests = new List<QuestInstance>();
@@ -34,6 +46,33 @@ namespace TrainManager.UI
         {
             if (rowTemplate != null) rowTemplate.gameObject.SetActive(false);
             if (toggleButton != null) toggleButton.onClick.AddListener(Toggle);
+            if (tabButtons != null)
+                for (int i = 0; i < tabButtons.Length; i++)
+                {
+                    int index = i;
+                    if (tabButtons[i] != null) tabButtons[i].onClick.AddListener(() => SelectTab(index));
+                }
+        }
+
+        public void SelectTab(int index)
+        {
+            tab = Mathf.Clamp(index, 0, 2);
+            signature = null;
+        }
+
+        /// <summary>Счётчики вкладок (и значок на кнопке «Задания», QuestBadge).</summary>
+        public static void Count(GameRoot root, out int story, out int side, out int timed)
+        {
+            story = side = timed = 0;
+            if (root == null || !root.IsReady) return;
+            foreach (RegionData region in root.Database.regions)
+            {
+                if (region == null || !root.Network.IsRegionUnlocked(region)) continue;
+                RegionProgress p = root.BoxDrops.GetProgress(region.regionId);
+                if (root.Database.GetCampaign(region.regionId) != null && (p == null || !p.campaignDone)) story++;
+            }
+            side = root.Quests.Count(QuestCategory.Side);
+            timed = root.Quests.Count(QuestCategory.Timed) + root.BoxDrops.Drops.Count;
         }
 
         // Открыто кнопкой нижней панели — перестроить список
@@ -55,7 +94,8 @@ namespace TrainManager.UI
             foreach (BoxDrop d in root.BoxDrops.Drops) sb.Append('|').Append(d.dropId).Append(':').Append(d.progress);
             foreach (RegionProgress p in root.State.regionProgress)
                 sb.Append('|').Append(p.regionId).Append(':').Append(p.campaignProgress).Append(':').Append(p.wagonsSinceMaglevBox);
-            sb.Append('|').Append(root.State.unlockedRegionIds.Count);
+            sb.Append('|').Append(root.State.unlockedRegionIds.Count).Append('|').Append(tab)
+              .Append('|').Append(root.State.seenDialogues != null ? root.State.seenDialogues.Count : 0);
             string sig = sb.ToString();
             if (sig != signature)
             {
@@ -81,16 +121,110 @@ namespace TrainManager.UI
             rowQuests.Clear();
             rowDrops.Clear();
 
-            AddRow(Loc.T("quests.header"), null);
-            if (root.Quests.Active.Count == 0) AddRow("  " + Loc.T("quests.none"), null);
+            Count(root, out int story, out int side, out int timed);
+            int[] counts = { story, side, timed };
+            if (tabLabels != null)
+                for (int i = 0; i < tabLabels.Length && i < TabKeys.Length; i++)
+                    if (tabLabels[i] != null)
+                        tabLabels[i].text = Loc.T(TabKeys[i]) + (counts[i] > 0 ? $" ({counts[i]})" : "");
+            if (tabButtons != null)
+                for (int i = 0; i < tabButtons.Length; i++)
+                    if (tabButtons[i] != null && tabButtons[i].image != null)
+                        tabButtons[i].image.color = i == tab ? TabOn : TabOff;
+
+            if (tab == TabStory) BuildStory();
+            else if (tab == TabSide) BuildSide();
+            else BuildTimed();
+        }
+
+        // ---- Сюжет: главы, метро, кампании регионов, разговоры ----
+        private void BuildStory()
+        {
+            AddRow(Loc.T("quests.chapter_header"), null);
+            ContinentStep current = null, next = null;
+            foreach (ContinentStep step in root.Database.continentOrder)
+            {
+                if (step == null) continue;
+                if (root.State.unlockedRegionIds.Contains(step.regionId)) current = step;
+                else if (next == null) next = step;
+            }
+            if (current != null) AddRow("  " + Loc.T("quests.chapter_now", current.ChapterName), null);
+            if (next != null)
+                AddRow("  " + Loc.T("quests.chapter_next", next.ChapterName, next.RewardText), null);
+
+            CityData firstMetro = root.Database.GetCity(root.Database.metroFirstCityId);
+            if (firstMetro != null && root.Metro.IsMetroCity(firstMetro))
+                AddRow("  " + (root.Metro.CanHaveMetro(firstMetro)
+                    ? Loc.T("quests.metro_open", firstMetro.Name)
+                    : Loc.T("station.metro_button") + ": " + root.Metro.LockHint(firstMetro)), null);
+
+            AddRow(Loc.T("quests.campaigns_header"), null);
+            int campaigns = 0;
+            foreach (RegionData region in root.Database.regions)
+            {
+                if (region == null || !root.Network.IsRegionUnlocked(region)) continue;
+                RegionProgress p = root.BoxDrops.GetProgress(region.regionId);
+                if (root.Database.GetCampaign(region.regionId) == null || (p != null && p.campaignDone)) continue;
+                AddRow("  " + RegionWorkText(region), null);
+                campaigns++;
+            }
+            if (campaigns == 0) AddRow("  " + Loc.T("quests.none_story"), null);
+
+            if (root.State.seenDialogues != null && root.State.seenDialogues.Count > 0)
+            {
+                AddRow(Loc.T("quests.talks_header"), null);
+                foreach (string id in root.State.seenDialogues)
+                {
+                    DialogueData d = Dialogues.Get(id);
+                    if (d == null) continue;
+                    string dialogueId = id;
+                    ListRow row = AddRow("  " + Loc.T(d.speakerKey) + ": " + Loc.T("dialogue." + id + ".title"), null);
+                    row.Set(row.label.text, Loc.T("quests.replay"), () => root.Story.Replay(dialogueId));
+                }
+            }
+        }
+
+        // ---- Побочные: без срока, маглев-боксы (достижения — в своём окне, пакет 6) ----
+        private void BuildSide()
+        {
+            AddRow(Loc.T("quests.side_header"), null);
+            int n = 0;
             foreach (QuestInstance q in root.Quests.Active)
             {
+                if (root.Quests.GetCategory(q) != QuestCategory.Side) continue;
                 string cityId = q.cityId;
                 ListRow row = AddRow(QuestText(q), q);
                 row.Set(QuestText(q), Loc.T("common.show"), () => Show(cityId));
+                n++;
+            }
+            if (n == 0) AddRow("  " + Loc.T("quests.none"), null);
+
+            AddRow(Loc.T("region_work.header"), null);
+            foreach (RegionData region in root.Database.regions)
+            {
+                if (region == null || !root.Network.IsRegionUnlocked(region)) continue;
+                RegionProgress p = root.BoxDrops.GetProgress(region.regionId);
+                if (root.Database.GetCampaign(region.regionId) != null && (p == null || !p.campaignDone)) continue; // кампания — во вкладке «Сюжет»
+                AddRow("  " + RegionWorkText(region), null);
             }
 
-            // ---- Боксы в городах ----
+        }
+
+        // ---- Ивенты: задания с таймером и боксы в городах ----
+        private void BuildTimed()
+        {
+            AddRow(Loc.T("quests.header"), null);
+            int n = 0;
+            foreach (QuestInstance q in root.Quests.Active)
+            {
+                if (root.Quests.GetCategory(q) != QuestCategory.Timed) continue;
+                string cityId = q.cityId;
+                ListRow row = AddRow(QuestText(q), q);
+                row.Set(QuestText(q), Loc.T("common.show"), () => Show(cityId));
+                n++;
+            }
+            if (n == 0) AddRow("  " + Loc.T("quests.none"), null);
+
             AddRow(Loc.T("drop.header"), null);
             if (root.BoxDrops.Drops.Count == 0) AddRow("  " + Loc.T("drop.none"), null);
             foreach (BoxDrop d in root.BoxDrops.Drops)
@@ -100,25 +234,6 @@ namespace TrainManager.UI
                 row.Set(DropText(d), Loc.T("common.show"), () => Show(cityId));
                 BoxConfig box = root.BoxDrops.GetBox(d);
                 if (box != null) row.SetIcon(box.icon);
-            }
-
-            // ---- Работа в регионах ----
-            AddRow(Loc.T("region_work.header"), null);
-            foreach (RegionData region in root.Database.regions)
-            {
-                if (region == null || !root.Network.IsRegionUnlocked(region)) continue;
-                AddRow("  " + RegionWorkText(region), null);
-            }
-
-            AddRow(Loc.T("quests.achievements_header"), null);
-            foreach (AchievementData a in root.Database.achievements)
-            {
-                if (a == null) continue;
-                bool done = root.Achievements.IsClaimed(a);
-                long value = System.Math.Min(root.Achievements.GetValue(a.stat), a.target);
-                AddRow(done
-                    ? $"  <color=#6fdc6f>✓ {a.Name}</color> · {root.Achievements.DescribeReward(a)}"
-                    : "  " + Loc.T("quests.achievement_row", a.Name, value, a.target, root.Achievements.DescribeReward(a)), null);
             }
         }
 
@@ -143,8 +258,10 @@ namespace TrainManager.UI
         private string QuestText(QuestInstance q)
         {
             int s = Mathf.CeilToInt(root.Quests.GetSecondsLeft(q));
-            return $"  <color=#ffd24a>!</color> {root.Quests.Describe(q)}\n" +
-                   "  " + Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}", root.Quests.DescribeReward(q));
+            string when = QuestService.HasDeadline(q)
+                ? Loc.T("quests.time_left", $"{s / 3600}:{s / 60 % 60:00}:{s % 60:00}", root.Quests.DescribeReward(q))
+                : Loc.T("quests.no_deadline", root.Quests.DescribeReward(q));
+            return $"  <color=#ffd24a>!</color> {root.Quests.Describe(q)}\n  " + when;
         }
 
         private void Show(string cityId)
