@@ -15,10 +15,43 @@ namespace TrainManager.Trains
     /// • Сильное приближение (масштаб ≥ modelMinZoom): видны модельки поездов. Они не налезают друг на друга:
     ///   стоящие в городе — стопкой над станцией, едущие рядом — раздвигаются поперёк дороги.
     /// Выбранный поезд подсвечивается жёлтым.
+    /// Кнопкой в верхней панели поезда можно скрыть: все / только выбранный / никаких (Visibility).
     /// Висит на карте (content), поэтому масштаб карты = transform.localScale.x.
     /// </summary>
     public class TrainLayer : MonoBehaviour
     {
+        /// <summary>Какие поезда видны на карте. Настройка телефона (PlayerPrefs), не часть сохранения игры.</summary>
+        public enum TrainVisibility { All = 0, SelectedOnly = 1, None = 2 }
+
+        private const string VisibilityPrefsKey = "map.trains_visibility";
+        private static TrainVisibility? visibility;
+
+        public static event System.Action VisibilityChanged;
+
+        public static TrainVisibility Visibility
+        {
+            get
+            {
+                if (visibility == null)
+                {
+                    int saved = PlayerPrefs.GetInt(VisibilityPrefsKey, 0);
+                    visibility = saved >= 0 && saved <= 2 ? (TrainVisibility)saved : TrainVisibility.All;
+                }
+                return visibility.Value;
+            }
+            set
+            {
+                if (visibility == value) return;
+                visibility = value;
+                PlayerPrefs.SetInt(VisibilityPrefsKey, (int)value);
+                PlayerPrefs.Save();
+                VisibilityChanged?.Invoke();
+            }
+        }
+
+        /// <summary>Следующий режим по кругу: все → только выбранный → скрыты → все.</summary>
+        public static void CycleVisibility() => Visibility = (TrainVisibility)(((int)Visibility + 1) % 3);
+
         public GameRoot root;
         public MapView map;
         public TrainSelection selection;
@@ -81,6 +114,7 @@ namespace TrainManager.Trains
 
             // Выбранный поезд — последним: его маршрут рисуется поверх остальных
             var trains = root.State.trains;
+            TrainVisibility mode = Visibility;
             TrainView selectedView = null;
             for (int pass = 0; pass < 2; pass++)
             {
@@ -90,6 +124,12 @@ namespace TrainManager.Trains
                     bool isSelected = train.instanceId == selectedId;
                     if ((pass == 1) != isSelected) continue;
                     if (!views.TryGetValue(train.instanceId, out TrainView view)) continue;
+                    if (mode == TrainVisibility.None || (mode == TrainVisibility.SelectedOnly && !isSelected))
+                    {
+                        // Скрыт кнопкой: ни модельки, ни маршрута (пулы линий спрячутся ниже)
+                        SetVisible(view, false);
+                        continue;
+                    }
 
                     DrawTrain(train, view, isSelected, showModels, zoom);
                     if (isSelected) selectedView = view;

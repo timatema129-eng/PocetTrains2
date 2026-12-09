@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 11;
-        public const string LayoutVersion = "UI 12 (08.12)";
+        public const int LayoutBuild = 12;
+        public const string LayoutVersion = "UI 13 (09.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -139,6 +139,7 @@ namespace TrainManager.EditorTools
             if (database.startTrain == null) database.startTrain = standard;
             // Для теста — три стартовых поезда (1 + 2 дополнительных). Работает для новой игры (Tools → Delete Save)
             if (database.extraStartTrainsForTesting < 2) database.extraStartTrainsForTesting = 2;
+            ApplyBalanceUpdates(database);
             database.ClearCache();
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
@@ -427,6 +428,12 @@ namespace TrainManager.EditorTools
             languageButton.gameObject.AddComponent<PanelToggle>().target = languages;
             Place((RectTransform)languageButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-16f, 0f), new Vector2(180f, 64f));
+
+            // Поезда на карте: все / только выбранный / скрыты (П-4). Слева под верхней панелью, поверх карты
+            Button trainsToggle = CreateSmallButton("TrainsVisibilityButton", canvasT, "Поезда: все", 24);
+            trainsToggle.gameObject.AddComponent<TrainVisibilityButton>();
+            Place((RectTransform)trainsToggle.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -TopBarHeight - 16f), new Vector2(280f, 64f));
 
             // Реклама: окно-вопрос и летящий приз (последними — поверх всего)
             AdPrompt prompt = CreateAdPrompt(canvasT);
@@ -1052,6 +1059,39 @@ namespace TrainManager.EditorTools
         }
 
         private const string BoxesArt = "Assets/Art/Boxes/";
+        public const string AppIconPath = "Assets/Art/Icon/app_icon.png";
+
+        /// <summary>
+        /// Правки баланса, которые нужно один раз внести в УЖЕ существующую базу (Assets/Data/GameDatabase.asset
+        /// хранится только у игрока и не пересоздаётся, поэтому новые значения по умолчанию в коде до неё не доходят).
+        /// После правки номер версии запоминается, и дальше значения можно спокойно менять в Inspector.
+        /// </summary>
+        private static void ApplyBalanceUpdates(GameDatabase database)
+        {
+            if (database.balanceVersion < 1)
+            {
+                // Плейтест 08.12: 10 000 монет на старте, поездки в 2,5 раза дольше
+                database.startCoins = 10000;
+                database.secondsPerTimeUnit = 2.5f;
+                database.balanceVersion = 1;
+                Debug.Log("[Train Manager] Баланс обновлён: старт 10 000 монет, поездки ×2,5 (для новой игры: Tools → Delete Save)");
+            }
+        }
+
+        /// <summary>
+        /// Иконка приложения (временная, из арта паровоза). Ставится на все платформы, если картинка есть.
+        /// Вызывается только при сборке APK (CIBuild), чтобы обычная пересборка сцены не меняла ProjectSettings.
+        /// </summary>
+        public static void ApplyAppIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (icon == null)
+            {
+                Debug.LogWarning("[Train Manager] Нет иконки " + AppIconPath + " — APK будет со стандартной иконкой Unity");
+                return;
+            }
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Application);
+        }
         private const string TripArt = "Assets/Art/Trip/";
         private const string CurrencyArt = "Assets/Art/UI/Currency/";
 

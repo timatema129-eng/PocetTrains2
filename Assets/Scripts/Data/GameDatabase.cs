@@ -26,8 +26,8 @@ namespace TrainManager.Data
         [Tooltip("Какой поезд есть у игрока в новой игре")]
         public TrainData startTrain;
 
-        [Tooltip("Монеты в новой игре")]
-        public long startCoins = 500;
+        [Tooltip("Монеты в новой игре (10 000 — после плейтеста 08.12)")]
+        public long startCoins = 10000;
         [Tooltip("Доллары в новой игре")]
         public long startDollars = 20;
         [Tooltip("ДЛЯ ТЕСТА: сколько дополнительных поездов той же модели дать в новой игре (проверка переключения поездов)")]
@@ -438,8 +438,15 @@ namespace TrainManager.Data
 
         [Header("Time")]
         [Min(0.01f)]
-        [Tooltip("Сколько реальных секунд длится 1 единица времени (дистанция / скорость)")]
-        public float secondsPerTimeUnit = 1f;
+        [Tooltip("Сколько реальных секунд длится 1 единица времени (дистанция / скорость). " +
+                 "2.5 — после плейтеста 08.12: поездки были слишком быстрыми")]
+        public float secondsPerTimeUnit = 2.5f;
+
+        /// <summary>
+        /// Версия правок баланса, которые сборщик сцены один раз вносит в уже существующую базу
+        /// (ParisPrototypeBuilder.ApplyBalanceUpdates). Руками не менять. По умолчанию 0: у старой базы поля нет.
+        /// </summary>
+        [HideInInspector] public int balanceVersion = 0;
 
         /// <summary>Место материка в очереди открытия (0 — первый) или -1, если его нет в списке.</summary>
         public int GetContinentIndex(string regionId)

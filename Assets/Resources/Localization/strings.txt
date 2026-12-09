@@ -212,6 +212,9 @@ nav.side_view	Вид сбоку	Side view	Vista lateral	Vista lateral	Seitenansi
 nav.regions	Регионы	Regions	Regiones	Regiões	Regionen	Régions	Regioni	Bölgeler	Regiony	Регіони	Wilayah	Vùng	地域	지역	地区
 language.button	Язык	Language	Idioma	Idioma	Sprache	Langue	Lingua	Dil	Język	Мова	Bahasa	Ngôn ngữ	言語	언어	语言
 language.title	Язык	Language	Idioma	Idioma	Sprache	Langue	Lingua	Dil	Język	Мова	Bahasa	Ngôn ngữ	言語	언어	语言
+trains_toggle.all	Поезда: все	Trains: all	Trenes: todos	Trens: todos	Züge: alle	Trains : tous	Treni: tutti	Trenler: tümü	Pociągi: wszystkie	Потяги: усі	Kereta: semua	Tàu: tất cả	列車：すべて	열차: 모두	列车：全部
+trains_toggle.selected	Поезда: выбранный	Trains: selected	Trenes: elegido	Trens: selecionado	Züge: gewählter	Trains : choisi	Treni: scelto	Trenler: seçili	Pociągi: wybrany	Потяги: обраний	Kereta: terpilih	Tàu: đang chọn	列車：選択中	열차: 선택됨	列车：已选
+trains_toggle.none	Поезда: скрыты	Trains: hidden	Trenes: ocultos	Trens: ocultos	Züge: aus	Trains : masqués	Treni: nascosti	Trenler: gizli	Pociągi: ukryte	Потяги: сховані	Kereta: sembunyi	Tàu: ẩn	列車：非表示	열차: 숨김	列车：隐藏
 language.choose	Выбрать	Select	Elegir	Escolher	Wählen	Choisir	Scegli	Seç	Wybierz	Обрати	Pilih	Chọn	選択	선택	选择
 prize.button	Приз!	Prize!	¡Premio!	Prêmio!	Preis!	Cadeau !	Premio!	Ödül!	Nagroda!	Приз!	Hadiah!	Quà!	賞品！	상품!	奖品！
 station.route	Маршрут	Route	Ruta	Rota	Route	Itinéraire	Percorso	Rota	Trasa	Маршрут	Rute	Lộ trình	ルート	노선	路线
