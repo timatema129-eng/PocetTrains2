@@ -195,8 +195,8 @@ namespace TrainManager.UI
             if (train != null) sb.Append(Mathf.FloorToInt(train.condition)).Append(':').Append(train.breakdown).Append(':').Append(root.Parts.Scrap).Append('|');
             foreach (WagonInstance w in root.Wagons.GetStationWagons(City.cityId)) sb.Append(w.instanceId).Append(',');
             sb.Append('|').Append(root.Wagons.GetStationCapacity(City.cityId));
-            sb.Append('|').Append(root.Wagons.CurrentOfferPeriod);
-            foreach (WagonOffer o in root.Wagons.GetOffers(City)) sb.Append(o.slot).Append(',');
+            sb.Append('|').Append(root.Wagons.CurrentOfferPeriod); // бонус станции
+            foreach (WagonOffer o in root.Wagons.GetOffers(City)) sb.Append(o.key).Append(',');
             sb.Append('|').Append(TrainsHere().Count);
             sb.Append('|').Append(root.Wallet.Coins); // доступность служебных вагонов зависит от денег
             foreach (QuestInstance q in root.Quests.GetQuestsIn(City.cityId)) sb.Append('|').Append(q.questId).Append(':').Append(q.progress);
@@ -356,8 +356,14 @@ namespace TrainManager.UI
             foreach (WagonOffer offer in offers)
             {
                 WagonOffer captured = offer;
-                AddRow("  " + Loc.T("station.offer", offer.destination.Name, offer.distanceKm, offer.income),
-                    Loc.T("common.buy_price", offer.price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
+                string badge = offer.forDollars
+                    ? "<color=#7ee07e>" + Loc.T("offer.dollar") + "</color>"
+                    : offer.onLine
+                        ? "<color=#8fd0ff>" + Loc.T("offer.on_line") + "</color>"
+                        : "<color=#c0a080>" + Loc.T("offer.off_line") + "</color>";
+                string price = offer.forDollars ? offer.priceDollars + " $" : offer.price.ToString();
+                AddRow("  " + badge + " " + Loc.T("station.offer2", offer.destination.Name, offer.distanceKm, offer.income, offer.Profit),
+                    Loc.T("common.buy_price", price), () => root.Wagons.TryBuy(captured, TrainHere())).action = "offer";
             }
 
             RefreshLive();
@@ -398,8 +404,8 @@ namespace TrainManager.UI
 
             if (offersHeader != null)
             {
-                int s = Mathf.CeilToInt(root.Wagons.SecondsToOfferRefresh);
-                offersHeader.Set(Loc.T("station.offers") + "  " + Loc.T("station.offers_refresh", $"{s / 60}:{s % 60:00}"));
+                int s = Mathf.CeilToInt(root.Wagons.SecondsToNextOffer(City));
+                offersHeader.Set(Loc.T("station.offers") + "  " + Loc.T("station.offers_next", $"{s / 60}:{s % 60:00}"));
             }
 
             // Доступность кнопок «Купить» и «Прицепить»

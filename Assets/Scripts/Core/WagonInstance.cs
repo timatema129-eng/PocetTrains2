@@ -34,6 +34,9 @@ namespace TrainManager.Core
         /// <summary>Сколько монет заплачено при покупке (для цены продажи). 0 — старое сохранение.</summary>
         public long paidCoins;
 
+        /// <summary>Сколько долларов заплачено (вагон за доллары, Ф-4). 0 — куплен за монеты.</summary>
+        public long paidDollars;
+
         public WagonLocation location;
 
         /// <summary>cityId (склад станции) или instanceId поезда — смотря по location.</summary>
@@ -68,13 +71,30 @@ namespace TrainManager.Core
         /// <summary>Сколько раз расширяли склад (для роста цены).</summary>
         public int expansions;
 
-        /// <summary>Номер периода списка предложений, к которому относится boughtOfferSlots.</summary>
+        /// <summary>Не используется с 09.12 (список вагонов обновляется по позициям, см. offerSlots).</summary>
         public long offerPeriod = -1;
 
-        /// <summary>Какие позиции текущего списка уже куплены (исчезают до обновления).</summary>
+        /// <summary>Не используется с 09.12 (см. offerSlots).</summary>
         public System.Collections.Generic.List<int> boughtOfferSlots = new System.Collections.Generic.List<int>();
+
+        /// <summary>Покупки по позициям списка вагонов (пакет 3): что куплено в текущем «поколении» позиции и когда.</summary>
+        public System.Collections.Generic.List<OfferSlotState> offerSlots = new System.Collections.Generic.List<OfferSlotState>();
 
         /// <summary>В каком периоде списка уже забран бонус станции (подарок или реклама). -1 — не забирали.</summary>
         public long bonusClaimedPeriod = -1;
+    }
+
+    /// <summary>
+    /// Позиция списка вагонов станции. Позиция сама сменяется раз в несколько минут (поколение gen);
+    /// после покупки на её месте через 20–60 с появляется новый вагон (taken — сколько куплено в этом поколении).
+    /// </summary>
+    [Serializable]
+    public class OfferSlotState
+    {
+        public int slot;
+        public long gen = -1;
+        public int taken;
+        /// <summary>Когда куплен последний вагон этой позиции (Unix мс). 0 — новый вагон можно показывать сразу.</summary>
+        public long boughtAtUnixMs;
     }
 }

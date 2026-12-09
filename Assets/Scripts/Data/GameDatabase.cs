@@ -70,8 +70,38 @@ namespace TrainManager.Data
         [Min(1)] public int wagonOfferCount = 6;
         [Tooltip("Из скольких ближайших городов случайно выбираются города назначения")]
         [Min(1)] public int wagonOfferPool = 20;
-        [Tooltip("Раз во сколько минут (реального времени) обновляется список вагонов")]
+        [Tooltip("Раз во сколько минут меняется бонус станции (подарок/реклама). С 09.12 вагоны так не обновляются — см. ниже")]
         [Min(1)] public int wagonOfferRefreshMinutes = 30;
+
+        [Header("Wagon offers (пакет 3, 09.12; числа — черновик)")]
+        [Tooltip("Купленная позиция заменяется новым вагоном через столько секунд (минимум)")]
+        [Min(0)] public int wagonRespawnSecondsMin = 20;
+        [Tooltip("…и максимум (для каждой покупки случайно между min и max)")]
+        [Min(0)] public int wagonRespawnSecondsMax = 60;
+        [Tooltip("Непроданный вагон в списке сменяется новым через столько минут (минимум). У каждой позиции свой срок")]
+        [Min(1)] public int wagonOfferLifeMinutesMin = 3;
+        [Tooltip("…и максимум")]
+        [Min(1)] public int wagonOfferLifeMinutesMax = 10;
+        [Tooltip("Доля вагонов «по линии» (город назначения на ветке поезда, которая проходит через станцию)")]
+        [Range(0f, 1f)] public float wagonOnLineShare = 0.6f;
+        [Tooltip("Сколько первых позиций списка всегда «по линии», если через станцию проходит ветка")]
+        [Min(0)] public int wagonOnLineGuaranteed = 2;
+        [Tooltip("Цена вагона «по линии» относительно нормы (дешевле)")]
+        [Min(0.01f)] public float wagonOnLinePriceMultiplier = 0.85f;
+        [Tooltip("Цена вагона «вне линии» относительно нормы (дороже)")]
+        [Min(0.01f)] public float wagonOffLinePriceMultiplier = 1.2f;
+        [Tooltip("Разброс цены обычного вагона: 0.3 = от −30 % до +30 %")]
+        [Range(0f, 0.9f)] public float wagonPriceSpread = 0.3f;
+        [Tooltip("Во сколько раз путь по рельсам длиннее прямой (для правила «в ноль»: худший расход топлива)")]
+        [Min(1f)] public float wagonRouteDetour = 1.3f;
+
+        [Header("Dollar wagons (Ф-4, 09.12)")]
+        [Tooltip("Шанс вагона за доллары = шанс редкого бокса × это число (решение Артема 08.12: в 2 раза чаще)")]
+        [Min(0f)] public float dollarWagonChanceMultiplier = 2f;
+        [Tooltip("Цена в долларах = норма цены в монетах / это число (не меньше 1 $)")]
+        [Min(1f)] public float dollarWagonCoinsPerDollar = 100f;
+        [Tooltip("Доход вагона за доллары = обычный доход × это число (в монетах)")]
+        [Min(1f)] public float dollarWagonIncomeMultiplier = 3f;
 
         [Header("Fuel (черновик баланса)")]
         [Tooltip("Топлива на 1 км пути")]

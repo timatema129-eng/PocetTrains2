@@ -108,6 +108,7 @@ namespace TrainManager.Core
             Depot = new DepotService(State, Wallet, Network, Branches, Events, () => Wagons); // депо: собранные поезда, установка, замена
             Trains = new TrainService(State, database, clock, Events, Fuel, Network, Maintenance, Wallet, Branches);
             Wagons = new WagonService(State, database, Wallet, Events, clock, Fuel, Network); // подписывается на прибытие: выгрузка
+            Wagons.Branches = Branches; // «по линии / вне линии» в списке вагонов станции
             Parts = new PartsService(State, database, Wallet, Trains, Events);
             Exchange = new ExchangeService(database, clock, Wallet);
             Rewards = new RewardService(State, database, Wallet, Parts, Events);
@@ -342,6 +343,7 @@ namespace TrainManager.Core
             State.stations.RemoveAll(st => st == null);
             foreach (StationState st in State.stations)
                 if (st.boughtOfferSlots == null) st.boughtOfferSlots = new List<int>();
+                if (st.offerSlots == null) st.offerSlots = new List<OfferSlotState>();
 
             for (int i = State.wagons.Count - 1; i >= 0; i--)
             {
