@@ -122,6 +122,7 @@ namespace TrainManager.Core
                 StartNewGame();
             else
                 Repair();
+            GiveStartCapital();
             GiveTestKit();
             Trains.EnsureNumbers(); // номера «Стандарт №2» поездам из старых сохранений
 
@@ -175,9 +176,31 @@ namespace TrainManager.Core
 
             Network.SetupStartingNetwork();
             Trains.CreateTrain(database.startTrain, database.startCity);
-            Wallet.Add(Currency.Coins, database.startCoins, "старт игры");
+            Wallet.Add(Currency.Coins, StartCoins, "старт игры");
+            State.startCapitalVersion = StartCapitalVersion;
             Wallet.Add(Currency.Dollars, database.startDollars, "старт игры");
             Debug.Log("[Game] Новая игра");
+        }
+
+        /// <summary>
+        /// Стартовый капитал (плейтест 08.12: 10 000). Если база ещё не обновлена сборщиком сцены (balanceVersion 0,
+        /// в ассете осталось старое 500) — всё равно 10 000.
+        /// </summary>
+        private long StartCoins => database.balanceVersion < 1 ? Math.Max(database.startCoins, 10000) : database.startCoins;
+
+        private const int StartCapitalVersion = 1;
+
+        /// <summary>
+        /// Старое сохранение (начато, когда на старте давали 500): один раз доводим монеты до стартового капитала.
+        /// Иначе 10 000 видно только после Tools → Delete Save / переустановки — на телефоне сохранение переживает обновление APK.
+        /// </summary>
+        private void GiveStartCapital()
+        {
+            if (State.startCapitalVersion >= StartCapitalVersion) return;
+            State.startCapitalVersion = StartCapitalVersion;
+            long missing = StartCoins - Wallet.Coins;
+            if (missing > 0) Wallet.Add(Currency.Coins, missing, "стартовый капитал 10 000 (обновление)");
+            Debug.Log($"[Game] Стартовый капитал для старого сохранения: +{Math.Max(0, missing)} монет");
         }
 
         /// <summary>Версия тестового набора. Увеличить — и набор выдадут ещё раз (и в старом сохранении).</summary>

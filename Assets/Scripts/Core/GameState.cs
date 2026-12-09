@@ -77,6 +77,9 @@ namespace TrainManager.Core
         /// <summary>Реклама: сколько просмотрено сегодня.</summary>
         public AdState ads = new AdState();
 
+        /// <summary>Выдан ли стартовый капитал 10 000 (старым сохранениям — один раз доливается).</summary>
+        public int startCapitalVersion;
+
         /// <summary>ДЛЯ ТЕСТА: какая версия стартового тестового набора (поезда + вагоны) уже выдана.</summary>
         public int testKitVersion;
 
