@@ -68,7 +68,14 @@ namespace TrainManager.Data
         WagonsDelivered,  // доставлено вагонов
         TrainsAssembled,  // собрано поездов
         DistanceKm,       // проехано км (всеми поездами)
-        QuestsCompleted   // выполнено заданий
+        QuestsCompleted,  // выполнено заданий
+        // ---- Пакет 6 ----
+        CoinsEarned,      // заработано монет доставкой
+        WagonsBought,     // куплено вагонов
+        MetrosBuilt,      // построено метро
+        TrainsOwned,      // поездов у игрока сейчас
+        ChaptersOpened,   // открыто глав (материков из очереди)
+        DialoguesSeen     // разговоров с персонажами
     }
 
     [Serializable]

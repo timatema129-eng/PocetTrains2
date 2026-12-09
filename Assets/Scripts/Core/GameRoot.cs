@@ -149,7 +149,8 @@ namespace TrainManager.Core
             Events.QuestsChanged += () => RequestSave();
             Events.AdsChanged += () => RequestSave();
             Events.MetroChanged += cityId => RequestSave();
-            Events.AchievementUnlocked += a => RequestSave();
+            Events.AchievementReady += a => RequestSave();
+            Events.AchievementClaimed += a => RequestSave();
             Events.BoxDropsChanged += () => RequestSave();
 
             // Догнать время, пока игра была закрыта: поезда прибудут туда, куда успели доехать,

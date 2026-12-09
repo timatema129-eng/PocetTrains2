@@ -58,6 +58,12 @@ namespace TrainManager.Core
         /// <summary>Счётчики для достижений и полученные достижения.</summary>
         public PlayerStats stats = new PlayerStats();
         public List<string> claimedAchievementIds = new List<string>();
+        /// <summary>Пакет 6: достигнутые ступени, о которых уже показан баннер (награду забирают кнопкой).</summary>
+        public List<string> notifiedAchievementIds = new List<string>();
+        /// <summary>Пакет 6: города, через которые проехали поезда и где есть достопримечательность («Чудеса мира»).</summary>
+        public List<string> visitedLandmarkCityIds = new List<string>();
+        /// <summary>Версия достижений: 0 — старое сохранение, первая проверка без баннеров.</summary>
+        public int achievementsVersion;
 
         /// <summary>Метро в городах.</summary>
         public List<MetroState> metros = new List<MetroState>();
@@ -239,6 +245,8 @@ namespace TrainManager.Core
         public long trainsAssembled;
         public double distanceKm;
         public long questsCompleted;
+        public long coinsEarned;
+        public long wagonsBought;
     }
 
     [Serializable]

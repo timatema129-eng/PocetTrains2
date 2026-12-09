@@ -252,6 +252,49 @@ namespace TrainManager.Data
             new AchievementData { achievementId = "quest_1", displayName = "Первое задание", stat = AchievementStat.QuestsCompleted, target = 1, reward = new RewardData { dollars = 5 } },
         };
 
+        [Header("Achievements v2 (пакет 6): карточки со ступенями, награда кнопкой «Забрать»")]
+        [Tooltip("Старый список achievements выше больше не используется. ID ступени = lineId_target; " +
+                 "у старых достижений ID совпадают, полученные раньше не выдаются второй раз")]
+        public List<AchievementLine> achievementLines = DefaultAchievementLines();
+        [Tooltip("Чудеса мира: награды за достопримечательности по кругу (монеты → доллары → обычный бокс)")]
+        public long landmarkRewardCoins = 1000;
+        public long landmarkRewardDollars = 5;
+        [Tooltip("Коллекция «все чудеса материка»: эпический бокс + доллары")]
+        public long landmarkCollectionDollars = 10;
+
+        public static List<AchievementLine> DefaultAchievementLines()
+        {
+            const AchievementGroup L = AchievementGroup.Logistics, N = AchievementGroup.Network,
+                T = AchievementGroup.Trains, S = AchievementGroup.Story;
+            return new List<AchievementLine>
+            {
+                AchievementLine.Make("delivered", L, AchievementStat.WagonsDelivered,
+                    AchievementLine.Coins(10, 200), AchievementLine.Dollars(100, 5), AchievementLine.Box(500, "box_rare"), AchievementLine.Box(1000, "box_epic")),
+                AchievementLine.Make("coins", L, AchievementStat.CoinsEarned,
+                    AchievementLine.Dollars(10000, 3), AchievementLine.Dollars(100000, 10), AchievementLine.Box(1000000, "box_epic")),
+                AchievementLine.Make("bought", L, AchievementStat.WagonsBought,
+                    AchievementLine.Coins(25, 500), AchievementLine.Box(250, "box_common", 5)),
+                AchievementLine.Make("quest", L, AchievementStat.QuestsCompleted,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Box(5, "box_common"), AchievementLine.Box(25, "box_rare")),
+                AchievementLine.Make("region", N, AchievementStat.RegionsUnlocked,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Dollars(3, 15), AchievementLine.Box(6, "box_epic")),
+                AchievementLine.Make("lines", N, AchievementStat.LinesBought,
+                    AchievementLine.Coins(10, 300), AchievementLine.Coins(25, 1500), AchievementLine.Dollars(50, 10)),
+                AchievementLine.Make("metro", N, AchievementStat.MetrosBuilt,
+                    AchievementLine.Dollars(1, 5), AchievementLine.Box(3, "box_rare")),
+                AchievementLine.Make("km", T, AchievementStat.DistanceKm,
+                    AchievementLine.Dollars(1000, 2), AchievementLine.Dollars(10000, 10), AchievementLine.Box(100000, "box_epic")),
+                AchievementLine.Make("assembled", T, AchievementStat.TrainsAssembled,
+                    AchievementLine.Coins(1, 200), AchievementLine.Box(5, "box_rare")),
+                AchievementLine.Make("fleet", T, AchievementStat.TrainsOwned,
+                    AchievementLine.Coins(5, 1000), AchievementLine.Dollars(10, 10)),
+                AchievementLine.Make("chapters", S, AchievementStat.ChaptersOpened,
+                    AchievementLine.Dollars(2, 5), AchievementLine.Box(4, "box_rare"), AchievementLine.Box(6, "box_epic", 20)),
+                AchievementLine.Make("talks", S, AchievementStat.DialoguesSeen,
+                    AchievementLine.Coins(1, 300), AchievementLine.Dollars(2, 3)),
+            };
+        }
+
         [Header("Ads (черновик: лимиты и награды — уточнить)")]
         [Tooltip("Ежедневная серия: награда за каждый просмотр по порядку; последняя — супербонус")]
         public List<RewardData> adSeriesRewards = new List<RewardData>

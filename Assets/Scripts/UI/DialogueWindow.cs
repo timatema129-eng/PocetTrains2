@@ -100,6 +100,7 @@ namespace TrainManager.UI
             if (!current.replay)
             {
                 root.Story.MarkSeen(d.id);
+                if (root.Achievements != null) root.Achievements.CheckAll(); // «Разговоры» в достижениях
                 root.RequestSave();
             }
 

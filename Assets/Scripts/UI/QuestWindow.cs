@@ -13,7 +13,7 @@ namespace TrainManager.UI
     /// <summary>
     /// Окно «Задания» с тремя вкладками (пакет 5, Ф-5):
     /// - Сюжет: глава сейчас и следующая, метро, кампании регионов (→ легендарный поезд), разговоры персонажей (перечитать);
-    /// - Побочные: задания без срока, маглев-боксы регионов, достижения (уйдут в свою таблицу в пакете 6);
+    /// - Побочные: задания без срока, маглев-боксы регионов (достижения — UI/AchievementWindow);
     /// - Ивенты: задания с таймером и боксы в городах.
     /// На вкладках — счётчики. «Показать» наводит карту на город задания и открывает окно станции.
     /// </summary>
@@ -184,7 +184,7 @@ namespace TrainManager.UI
             }
         }
 
-        // ---- Побочные: без срока, маглев-боксы, достижения ----
+        // ---- Побочные: без срока, маглев-боксы (достижения — в своём окне, пакет 6) ----
         private void BuildSide()
         {
             AddRow(Loc.T("quests.side_header"), null);
@@ -208,16 +208,6 @@ namespace TrainManager.UI
                 AddRow("  " + RegionWorkText(region), null);
             }
 
-            AddRow(Loc.T("quests.achievements_header"), null);
-            foreach (AchievementData a in root.Database.achievements)
-            {
-                if (a == null) continue;
-                bool done = root.Achievements.IsClaimed(a);
-                long value = System.Math.Min(root.Achievements.GetValue(a.stat), a.target);
-                AddRow(done
-                    ? $"  <color=#6fdc6f>✓ {a.Name}</color> · {root.Achievements.DescribeReward(a)}"
-                    : "  " + Loc.T("quests.achievement_row", a.Name, value, a.target, root.Achievements.DescribeReward(a)), null);
-            }
         }
 
         // ---- Ивенты: задания с таймером и боксы в городах ----

@@ -26,6 +26,15 @@ namespace TrainManager.UI
 
         private long shownCoins = -1, shownDollars = -1;
         private TMP_Text coinsText, dollarsText;
+        private double displayCoins = -1, displayDollars = -1;
+        private static float rollUntil;
+
+        /// <summary>Куда летят монеты/доллары награды (пакет 6, Ф-7): значки в верхней панели или сам текст.</summary>
+        public RectTransform CoinTarget { get; private set; }
+        public RectTransform DollarTarget { get; private set; }
+
+        /// <summary>Следующие секунды баланс не прыгает, а «прокручивается» к новому числу (награда достижения).</summary>
+        public static void RollFor(float seconds) => rollUntil = Time.unscaledTime + seconds;
 
         private bool UseIcons => coinIcon != null && dollarIcon != null && text != null;
 
@@ -47,7 +56,11 @@ namespace TrainManager.UI
         {
             if (root == null || text == null || !root.IsReady) return;
 
-            long coins = root.Wallet.Coins, dollars = root.Wallet.Dollars;
+            long targetCoins = root.Wallet.Coins, targetDollars = root.Wallet.Dollars;
+            bool roll = Time.unscaledTime < rollUntil && displayCoins >= 0;
+            displayCoins = roll ? Approach(displayCoins, targetCoins) : targetCoins;
+            displayDollars = roll ? Approach(displayDollars, targetDollars) : targetDollars;
+            long coins = (long)System.Math.Round(displayCoins), dollars = (long)System.Math.Round(displayDollars);
             if (coins == shownCoins && dollars == shownDollars) return;
 
             shownCoins = coins;
@@ -58,6 +71,12 @@ namespace TrainManager.UI
                 dollarsText.text = Format(dollars);
             }
             else text.text = Loc.T("wallet.balance", coins, dollars);
+        }
+
+        private static double Approach(double shown, long target)
+        {
+            double next = shown + (target - shown) * System.Math.Min(1.0, Time.unscaledDeltaTime * 5.0);
+            return System.Math.Abs(target - next) < 1.0 ? target : next;
         }
 
         /// <summary>1234567 → «1 234 567» (одинаково на всех языках).</summary>
@@ -82,14 +101,14 @@ namespace TrainManager.UI
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
 
-            AddIcon(row, "CoinIcon", coinIcon);
+            CoinTarget = AddIcon(row, "CoinIcon", coinIcon);
             coinsText = AddNumber(row, "Coins");
             AddSpacer(row, 30f);
-            AddIcon(row, "DollarIcon", dollarIcon);
+            DollarTarget = AddIcon(row, "DollarIcon", dollarIcon);
             dollarsText = AddNumber(row, "Dollars");
         }
 
-        private void AddIcon(RectTransform row, string name, Sprite sprite)
+        private RectTransform AddIcon(RectTransform row, string name, Sprite sprite)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(row, false);
@@ -100,6 +119,7 @@ namespace TrainManager.UI
             var le = go.AddComponent<LayoutElement>();
             le.preferredWidth = le.minWidth = iconSize;
             le.preferredHeight = le.minHeight = iconSize;
+            return (RectTransform)go.transform;
         }
 
         private TMP_Text AddNumber(RectTransform row, string name)

@@ -36,8 +36,8 @@ namespace TrainManager.EditorTools
         /// Номер версии сборщика сцены. Увеличивать, когда меняется вид сцены: перед Play редактор сравнит его
         /// с номером в сцене и сам пересоберёт её (SceneVersionCheck). Текст LayoutVersion виден в игре сверху.
         /// </summary>
-        public const int LayoutBuild = 15;
-        public const string LayoutVersion = "UI 16 (09.12)";
+        public const int LayoutBuild = 16;
+        public const string LayoutVersion = "UI 17 (09.12)";
 
         [MenuItem("Tools/Train Manager/Build Paris Prototype Scene")]
         public static void Build() => Build(true);
@@ -420,6 +420,7 @@ namespace TrainManager.EditorTools
             GameObject boxes = CreateBoxWindow(canvasT, root);
             GameObject shop = CreateShopWindow(canvasT, root);
             GameObject quests = CreateQuestWindow(canvasT, root, navigator, window);
+            AchievementWindow achievements = CreateAchievementWindow(canvasT, root);
             GameObject regions = CreateRegionWindow(canvasT, root);
             GameObject trip = CreateTripView(canvasT, root, selection);
             window.metroWindow = CreateMetroWindow(canvasT, root);
@@ -427,9 +428,11 @@ namespace TrainManager.EditorTools
             CreateBottomBar(canvasT, new[]
             {
                 ("nav.trains", "btn_trains", trainList), ("nav.boxes", "btn_boxes", boxes), ("nav.shop", "btn_shop", shop),
-                ("nav.quests", "btn_quests", quests), ("nav.regions", "btn_regions", regions), ("nav.side_view", "btn_map", trip),
+                ("nav.quests", "btn_quests", quests), ("nav.achievements", "btn_achievements", achievements.gameObject),
+                ("nav.regions", "btn_regions", regions), ("nav.side_view", "btn_map", trip),
             });
-            AddQuestBadge(canvasT, root);
+            AddQuestBadge(canvasT, root, "nav.quests", false);
+            AddQuestBadge(canvasT, root, "nav.achievements", true);
 
             // Язык: кнопка справа в верхней панели открывает окно со списком языков
             GameObject languages = CreateLanguageWindow(canvasT);
@@ -463,6 +466,8 @@ namespace TrainManager.EditorTools
 
             // Сюжетные диалоги (пакет 5): поверх окон, под плашкой ошибок
             CreateDialogueWindow(canvasT, root, trainWindow);
+            // Баннер достижений и полёт награды в кошелёк (пакет 6, Ф-7)
+            CreateAchievementBanner(canvasT, root, achievements, wallet);
 
             // Ошибки — красной плашкой на экране (на телефоне Console не видно)
             Image errorPanel = CreateImage("ErrorPanel", canvasT, new Color(0.55f, 0.08f, 0.08f, 0.95f));
@@ -1004,6 +1009,10 @@ namespace TrainManager.EditorTools
                 Button b = CreateSmallButton("Nav_" + key, bar.transform, Loc.T(key), 30);
                 Localize(b, key);
                 b.gameObject.AddComponent<PanelToggle>().target = panel;
+                TMP_Text navLabel = b.GetComponentInChildren<TMP_Text>(true);
+                navLabel.enableAutoSizing = true; // 7 кнопок (пакет 6): длинные слова уменьшаются, а не обрезаются
+                navLabel.fontSizeMin = 16f;
+                navLabel.fontSizeMax = 30f;
 
                 // Значок слева на кнопке (картинки Артема), текст — правее значка
                 Sprite sprite = LoadSprite(ButtonIcons + icon + ".png", 256);
@@ -1314,7 +1323,7 @@ namespace TrainManager.EditorTools
         private static GameObject CreateQuestWindow(Transform canvasT, GameRoot root, MapNavigator navigator, StationWindow stationWindow)
         {
             var (go, content, panelTitle) = CreateSidePanel(canvasT, "QuestWindow", "Задания и достижения");
-            Localize(panelTitle, "panel.quests");
+            Localize(panelTitle, "nav.quests"); // достижения ушли в своё окно (пакет 6)
             QuestWindow window = go.AddComponent<QuestWindow>();
             window.root = root;
             window.navigator = navigator;
@@ -1323,38 +1332,113 @@ namespace TrainManager.EditorTools
             window.rowTemplate = CreateRowIn(content);
 
             // Вкладки под заголовком (пакет 5, Ф-5): Сюжет / Побочные / Ивенты. Список сдвигается ниже.
-            RectTransform viewport = (RectTransform)go.transform.Find("ListViewport");
+            (window.tabButtons, window.tabLabels) = CreateTabs(go, new[] { "quests.tab_story", "quests.tab_side", "quests.tab_timed" });
+            return go;
+        }
+
+        /// <summary>
+        /// Ряд вкладок под заголовком боковой панели; список панели сдвигается ниже.
+        /// Текст вкладок (со счётчиками) ставит само окно, LocText не нужен.
+        /// </summary>
+        private static (Button[] buttons, TMP_Text[] labels) CreateTabs(GameObject panel, string[] keys)
+        {
+            RectTransform viewport = (RectTransform)panel.transform.Find("ListViewport");
             if (viewport != null) viewport.offsetMax = new Vector2(-10f, -160f);
             var tabsGo = new GameObject("Tabs", typeof(RectTransform));
-            tabsGo.transform.SetParent(go.transform, false);
+            tabsGo.transform.SetParent(panel.transform, false);
             Place((RectTransform)tabsGo.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -78f), new Vector2(-20f, 74f));
             var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
-            tabsLayout.spacing = 8f;
+            tabsLayout.spacing = 6f;
             tabsLayout.childControlWidth = true;
             tabsLayout.childControlHeight = true;
             tabsLayout.childForceExpandWidth = true;
             tabsLayout.childForceExpandHeight = true;
-            string[] tabKeys = { "quests.tab_story", "quests.tab_side", "quests.tab_timed" };
-            window.tabButtons = new Button[tabKeys.Length];
-            window.tabLabels = new TMP_Text[tabKeys.Length];
-            for (int i = 0; i < tabKeys.Length; i++)
+            var buttons = new Button[keys.Length];
+            var labels = new TMP_Text[keys.Length];
+            for (int i = 0; i < keys.Length; i++)
             {
-                Button tab = CreateSmallButton("Tab_" + tabKeys[i], tabsGo.transform, Loc.T(tabKeys[i]), 26);
+                Button tab = CreateSmallButton("Tab_" + keys[i], tabsGo.transform, Loc.T(keys[i]), 26);
                 TMP_Text label = tab.GetComponentInChildren<TMP_Text>(true);
                 label.enableAutoSizing = true;
-                label.fontSizeMin = 16f;
+                label.fontSizeMin = 14f;
                 label.fontSizeMax = 26f;
-                window.tabButtons[i] = tab;
-                window.tabLabels[i] = label; // текст со счётчиком ставит окно, LocText не нужен
+                buttons[i] = tab;
+                labels[i] = label;
             }
-            return go;
+            return (buttons, labels);
+        }
+
+        /// <summary>Окно достижений (пакет 6, Ф-6): вкладки Логистика / Сеть / Поезда / Мир / Сюжет.</summary>
+        private static AchievementWindow CreateAchievementWindow(Transform canvasT, GameRoot root)
+        {
+            var (go, content, panelTitle) = CreateSidePanel(canvasT, "AchievementWindow", "Достижения");
+            Localize(panelTitle, "nav.achievements");
+            AchievementWindow window = go.AddComponent<AchievementWindow>();
+            window.root = root;
+            window.listContainer = content;
+            window.rowTemplate = CreateRowIn(content);
+            (window.tabButtons, window.tabLabels) = CreateTabs(go,
+                new[] { "ach.tab_logistics", "ach.tab_network", "ach.tab_trains", "ach.tab_world", "ach.tab_story" });
+            return window;
+        }
+
+        /// <summary>
+        /// Баннер «Достижение!» сверху по центру (скрыт) и слой для летящих значков награды (пакет 6, Ф-7).
+        /// </summary>
+        private static void CreateAchievementBanner(Transform canvasT, GameRoot root, AchievementWindow window, WalletText wallet)
+        {
+            var hostGo = new GameObject("AchievementBanner", typeof(RectTransform));
+            hostGo.transform.SetParent(canvasT, false);
+            Stretch((RectTransform)hostGo.transform);
+            AchievementBanner host = hostGo.AddComponent<AchievementBanner>();
+            host.root = root;
+            host.window = window;
+            host.wallet = wallet;
+            host.flyLayer = (RectTransform)hostGo.transform;
+            host.boxIcon = LoadSprite("Assets/Art/Boxes/box_common.png", 256);
+
+            Image banner = CreateImage("Banner", hostGo.transform, new Color(0.13f, 0.16f, 0.24f, 0.97f));
+            Place(banner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -TopBarHeight - 20f), new Vector2(900f, 150f));
+            banner.gameObject.AddComponent<RectMask2D>();
+            Button bannerButton = banner.gameObject.AddComponent<Button>();
+            bannerButton.targetGraphic = banner;
+
+            Image stripe = CreateImage("Stripe", banner.transform, new Color(1f, 0.82f, 0.29f));
+            Place(stripe.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(16f, 0f));
+            stripe.raycastTarget = false;
+
+            TMP_Text title = CreateText("Title", banner.transform, "Достижение!", 30, TextAlignmentOptions.MidlineLeft);
+            title.fontStyle = FontStyles.Bold;
+            title.color = new Color(1f, 0.82f, 0.29f);
+            Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(40f, -14f), new Vector2(-60f, 46f));
+            TMP_Text name = CreateText("Name", banner.transform, "", 30, TextAlignmentOptions.TopLeft);
+            name.enableAutoSizing = true;
+            name.fontSizeMin = 18f;
+            name.fontSizeMax = 30f;
+            name.rectTransform.anchorMin = Vector2.zero;
+            name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.offsetMin = new Vector2(40f, 12f);
+            name.rectTransform.offsetMax = new Vector2(-24f, -62f);
+
+            Image shine = CreateImage("Shine", banner.transform, new Color(1f, 1f, 1f, 0.22f));
+            Place(shine.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90f, 260f));
+            shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -20f);
+            shine.raycastTarget = false;
+            shine.gameObject.SetActive(false);
+
+            host.banner = banner.rectTransform;
+            host.bannerButton = bannerButton;
+            host.titleText = title;
+            host.nameText = name;
+            host.shine = shine;
         }
 
         /// <summary>Кружок с числом ивентов и побочных заданий на кнопке «Задания» нижней панели.</summary>
-        private static void AddQuestBadge(Transform canvasT, GameRoot root)
+        private static void AddQuestBadge(Transform canvasT, GameRoot root, string navKey, bool achievements)
         {
-            Transform nav = canvasT.Find("BottomBar/Nav_nav.quests");
+            Transform nav = canvasT.Find("BottomBar/Nav_" + navKey);
             if (nav == null) return;
             Image circle = CreateImage("QuestBadge", nav, new Color(0.9f, 0.2f, 0.2f));
             Sprite dot = LoadSprite(DotSpritePath, 64);
@@ -1369,6 +1453,7 @@ namespace TrainManager.EditorTools
             badge.root = root;
             badge.badge = circle.gameObject;
             badge.count = count;
+            badge.achievements = achievements;
             circle.gameObject.SetActive(false);
         }
 
